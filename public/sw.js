@@ -13,10 +13,16 @@ self.addEventListener('fetch', event => {
   if (!own && !CDN.includes(url.hostname)) return;
 
   if (request.mode === 'navigate') {
-    event.respondWith(fetch(request).then(res => put(request, res)).catch(() => caches.match(request).then(r => r || caches.match('./'))));
+    event.respondWith(fetch(request).then(res => put(request, res)).catch(() => caches.match(request, { ignoreVary: true }).then(r => r || caches.match('./', { ignoreVary: true }))));
     return;
   }
-  event.respondWith(caches.match(request).then(hit => hit || fetch(request).then(res => put(request, res))));
+  event.respondWith(caches.match(request, { ignoreVary: true }).then(hit => hit || fetch(request).then(res => put(request, res))));
+});
+
+// Сторінка після першого запуску передає список уже завантажених файлів — кешуємо їх, щоб офлайн працював одразу.
+self.addEventListener('message', event => {
+  const urls = (event.data?.urls ?? []).filter(u => { const h = new URL(u).hostname; return h === self.location.hostname || CDN.includes(h); });
+  event.waitUntil(caches.open(CACHE).then(c => Promise.all(urls.map(u => c.match(u, { ignoreVary: true }).then(hit => hit || c.add(u)).catch(() => {})))));
 });
 
 function put(request, response) {

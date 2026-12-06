@@ -21,5 +21,10 @@ createRoot(document.getElementById('root')!).render(
 
 // Service worker лише у зібраній версії: офлайн-робота встановленого застосунку.
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));
+  window.addEventListener('load', async () => {
+    await navigator.serviceWorker.register('./sw.js');
+    const reg = await navigator.serviceWorker.ready;
+    const urls = [location.href.split('#')[0], ...performance.getEntriesByType('resource').map(e => e.name)];
+    reg.active?.postMessage({ urls });
+  });
 }
