@@ -10,7 +10,7 @@ import { CLOUD_ENABLED } from '../firebase-config';
 import { ONBOARDED, useStore } from '../store';
 
 const TITLES: Record<string, string> = {
-  account: 'Акаунт і синхронізація',
+  account: 'Акаунт',
   cards: 'Картки', categories: 'Категорії й правила', currency: 'Валюта', notifications: 'Сповіщення', data: 'Безпека даних',
 };
 
@@ -81,15 +81,15 @@ function Account() {
       <p className="body secondary data-text">Увійдіть, щоб записи зберігалися в хмарі й були однакові на всіх ваших пристроях. Під час першого входу записи з цього пристрою буде перенесено в акаунт.</p>
       <label className="text-field">
         <span className="caption secondary">Email</span>
-        <input type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} />
+        <input type="email" autoComplete="email" required aria-describedby={error ? 'account-error' : undefined} value={email} onChange={e => setEmail(e.target.value)} />
       </label>
       <label className="text-field">
         <span className="caption secondary">Пароль</span>
-        <input type="password" autoComplete="current-password" required minLength={6} value={password} onChange={e => setPassword(e.target.value)} />
+        <input type="password" autoComplete="current-password" required aria-describedby={error ? 'account-error' : undefined} minLength={6} value={password} onChange={e => setPassword(e.target.value)} />
       </label>
-      {error && <p className="caption warn-text account-error" role="alert">{error}</p>}
+      {error && <p className="caption warn-text account-error" id="account-error" role="alert">{error}</p>}
       <div className="data-actions">
-        <button type="submit" className="btn btn-primary btn-block btn-l" disabled={busy}>Увійти</button>
+        <button type="submit" className="btn btn-primary btn-block btn-l" disabled={busy} aria-busy={busy}>{busy ? 'Зачекайте…' : 'Увійти'}</button>
         <button type="button" className="btn btn-outline btn-block btn-l" disabled={busy} onClick={e => { if (e.currentTarget.form?.reportValidity()) void run(true); }}>Створити акаунт</button>
         <button type="button" className="link-more caption-strong account-reset" onClick={reset}>Забули пароль?</button>
       </div>
@@ -115,7 +115,7 @@ function Cards() {
           <li key={c} className="group-row">
             <IconBox name="credit-card" size={30} icon={18} />
             <span className="row-text"><span className="body">{c}</span></span>
-            <button type="button" className="inline-action danger" onClick={() => removeCard(c)}>Видалити</button>
+            <button type="button" className="inline-action danger" onClick={() => { if (window.confirm(`Видалити картку ${c}?`)) removeCard(c); }}>Видалити</button>
           </li>
         ))}
       </ul>

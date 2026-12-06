@@ -38,7 +38,7 @@ export default function SubscriptionEdit() {
 
   return (
     <form className="page" onSubmit={submit}>
-      <NavBar back="‹ Планування" fallback="/planning/subscriptions" title={current ? 'Підписка' : 'Нова підписка'} />
+      <NavBar back="‹ Назад" fallback="/planning/subscriptions" title={current ? 'Підписка' : 'Нова підписка'} />
       <label className="text-field">
         <span className="caption secondary">Назва</span>
         <input value={name} onChange={e => setName(e.target.value)} placeholder="Наприклад, Netflix" required />
