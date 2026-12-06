@@ -15,7 +15,9 @@ export default function Expenses() {
   const { expenses, lastAddedId, clearLastAdded } = useStore();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
-  const [month, setMonth] = useState(today().slice(0, 7));
+  const { expenseById } = useStore();
+  // Щойно додана витрата може бути з минулого місяця (дата чека) — відкриваємо її місяць, щоб її було видно.
+  const [month, setMonth] = useState(() => (lastAddedId && expenseById(lastAddedId)?.day.slice(0, 7)) || today().slice(0, 7));
   const months = [...new Set([today().slice(0, 7), ...expenses.map(e => e.day.slice(0, 7))])].sort().reverse();
 
   // Підсвітка нового рядка (ЛР5) показується один раз.

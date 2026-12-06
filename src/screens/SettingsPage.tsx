@@ -1,14 +1,16 @@
 import { useState, type FormEvent } from 'react';
-import { Navigate, useParams } from 'react-router';
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import { Icon, IconBox, NavBar, Toggle } from '../components/ui';
 import { CATEGORIES, CATEGORY_ICON } from '../data';
 import { today } from '../dates';
 import { formatUAH } from '../money';
 import { RULES } from '../rules';
 import { plural } from '../stats';
-import { useStore } from '../store';
+import { CLOUD_ENABLED } from '../firebase-config';
+import { ONBOARDED, useStore } from '../store';
 
 const TITLES: Record<string, string> = {
+  account: 'Акаунт і синхронізація',
   cards: 'Картки', categories: 'Категорії й правила', currency: 'Валюта', notifications: 'Сповіщення', data: 'Безпека даних',
 };
 
@@ -18,12 +20,80 @@ export default function SettingsPage() {
   return (
     <div className="page">
       <NavBar back="‹ Назад" fallback="/settings" title={TITLES[page]} />
+      {page === 'account' && <Account />}
       {page === 'cards' && <Cards />}
       {page === 'categories' && <Categories />}
       {page === 'currency' && <Currency />}
       {page === 'notifications' && <Notifications />}
       {page === 'data' && <DataPage />}
     </div>
+  );
+}
+
+function Account() {
+  const { user, ready, signIn, signOut, showToast } = useStore();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  if (!CLOUD_ENABLED) return <p className="body secondary data-text">Синхронізацію ще не налаштовано.</p>;
+
+  if (user) return (
+    <>
+      <ul className="card group settings-list">
+        <li className="group-row">
+          <IconBox name="shield-check" size={30} icon={18} />
+          <span className="row-text"><span className="body">{user.email}</span><span className="caption secondary">{ready ? 'Дані синхронізуються з хмарою' : 'Завантаження даних…'}</span></span>
+        </li>
+      </ul>
+      <div className="data-actions">
+        <button type="button" className="btn btn-outline btn-block btn-l" onClick={async () => { await signOut(); showToast('Ви вийшли з акаунта', 2500, true); }}>Вийти</button>
+      </div>
+      <p className="caption secondary footnote">Увійдіть з тим самим email на iPhone, у застосунку з екрана «Додому» і на комп’ютері — записи будуть однакові всюди, а без інтернету зміни збережуться й надішлються пізніше.</p>
+    </>
+  );
+
+  const run = async (create: boolean) => {
+    setBusy(true);
+    setError('');
+    try {
+      await signIn(email.trim(), password, create);
+      localStorage.setItem(ONBOARDED, '1');
+      showToast(create ? 'Акаунт створено' : 'Ви ввійшли');
+      navigate(params.get('next') ?? '/settings', { replace: true });
+    } catch (e) {
+      setError((await import('../cloud')).authMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const reset = async () => {
+    if (!email.trim()) { setError('Введіть email, щоб отримати лист для зміни пароля.'); return; }
+    const c = await import('../cloud');
+    try { await c.resetPassword(email.trim()); setError(''); showToast('Лист для зміни пароля надіслано', 3000, true); } catch (e) { setError(c.authMessage(e)); }
+  };
+
+  return (
+    <form onSubmit={e => { e.preventDefault(); void run(false); }}>
+      <p className="body secondary data-text">Увійдіть, щоб записи зберігалися в хмарі й були однакові на всіх ваших пристроях. Під час першого входу записи з цього пристрою буде перенесено в акаунт.</p>
+      <label className="text-field">
+        <span className="caption secondary">Email</span>
+        <input type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} />
+      </label>
+      <label className="text-field">
+        <span className="caption secondary">Пароль</span>
+        <input type="password" autoComplete="current-password" required minLength={6} value={password} onChange={e => setPassword(e.target.value)} />
+      </label>
+      {error && <p className="caption warn-text account-error" role="alert">{error}</p>}
+      <div className="data-actions">
+        <button type="submit" className="btn btn-primary btn-block btn-l" disabled={busy}>Увійти</button>
+        <button type="button" className="btn btn-outline btn-block btn-l" disabled={busy} onClick={e => { if (e.currentTarget.form?.reportValidity()) void run(true); }}>Створити акаунт</button>
+        <button type="button" className="link-more caption-strong account-reset" onClick={reset}>Забули пароль?</button>
+      </div>
+    </form>
   );
 }
 
@@ -133,7 +203,7 @@ function Notifications() {
 }
 
 function DataPage() {
-  const { expenses, resetDemo, clearAll, showToast } = useStore();
+  const { expenses, resetDemo, clearAll, showToast, user } = useStore();
   const exportCsv = () => {
     const q = (s: string) => `"${s.replace(/"/g, '""')}"`;
     const rows = [['Дата', 'Час', 'Заклад', 'Категорія', 'Сума', 'Картка'].join(';'),
@@ -146,7 +216,9 @@ function DataPage() {
   };
   return (
     <>
-      <p className="body secondary data-text">Усі записи зберігаються лише в цьому браузері на цьому пристрої. Лад не має сервера й не підключається до банку.</p>
+      <p className="body secondary data-text">{user
+        ? `Записи зберігаються в хмарі (Firebase) в акаунті ${user.email}: їх бачите лише ви. Лад не підключається до банку.`
+        : 'Записи зберігаються лише в цьому браузері на цьому пристрої. Щоб вони були на всіх пристроях, увійдіть в акаунт. Лад не підключається до банку.'}</p>
       <div className="data-actions">
         <button type="button" className="btn btn-outline btn-block btn-l" onClick={exportCsv} disabled={!expenses.length}>Експортувати витрати (CSV)</button>
         <button type="button" className="btn btn-outline btn-block btn-l" onClick={() => {

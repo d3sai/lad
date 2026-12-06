@@ -172,6 +172,9 @@ a.row.active { background: var(--color-primary-soft); }
 .features .icon-box { border-radius: var(--radius-m); margin-top: 1px; }
 .features p { margin-top: 0; }
 .welcome-cta { margin-top: auto; }
+.welcome-login { align-self: center; display: inline-flex; align-items: center; margin-top: 4px; }
+.account-error { margin-top: 12px; }
+.account-reset { align-self: center; }
 
 /* ---------- 02 Налаштування автозапису ---------- */
 .setup-title { margin-top: 16px; }

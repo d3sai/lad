@@ -60,7 +60,6 @@ test('чек із PDF: позиції, сума, збереження', async ({
   await expect(page.locator('#result-title')).toHaveText(/Розпізнано 4 позиції\s*223,20/);
   await page.getByRole('button', { name: 'Видалити позицію 4' }).click();
   await page.getByRole('button', { name: 'Зберегти як витрату' }).click();
-  await page.locator('.filter select').first().selectOption('all');
   await page.getByRole('link', { name: /Атб-Маркет.*223,20/ }).click();
   await expect(page.getByText('Товари з чека · 3')).toBeVisible();
 });

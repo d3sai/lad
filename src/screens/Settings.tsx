@@ -3,11 +3,15 @@ import { Chevron, IconBox, NavBar } from '../components/ui';
 import { CATEGORIES } from '../data';
 import { RULES_COUNT } from '../rules';
 import { plural } from '../stats';
+import { CLOUD_ENABLED } from '../firebase-config';
 import { useStore } from '../store';
 
 export default function Settings() {
-  const { cards, reminder, reminderDays } = useStore();
+  const { cards, reminder, reminderDays, user } = useStore();
   const groups = [
+    ...(CLOUD_ENABLED ? [{ title: 'Акаунт', rows: [
+      { icon: 'shield-check', title: user ? user.email : 'Увійти', sub: user ? 'Синхронізація ввімкнена' : 'Синхронізація між пристроями', to: '/settings/account' },
+    ] }] : []),
     { title: 'Оплати', rows: [
       { icon: 'credit-card', title: 'Картки', sub: cards.join(', ') || 'Не додано', to: '/settings/cards' },
       { icon: 'smartphone', title: 'Автозапис Apple Pay', sub: 'Через автоматизацію «Команд»', to: '/setup' },
@@ -18,7 +22,7 @@ export default function Settings() {
     ] },
     { title: 'Загальні', rows: [
       { icon: 'bell', title: 'Сповіщення', sub: reminder ? `Підписки — за ${reminderDays} ${plural(reminderDays, 'день', 'дні', 'днів')}` : 'Вимкнено', to: '/settings/notifications' },
-      { icon: 'shield-check', title: 'Безпека даних', sub: 'Локальне зберігання, експорт', to: '/settings/data' },
+      { icon: 'shield-check', title: 'Безпека даних', sub: user ? 'Хмара, експорт' : 'Локальне зберігання, експорт', to: '/settings/data' },
     ] },
   ];
 
@@ -44,7 +48,7 @@ export default function Settings() {
           </ul>
         </section>
       ))}
-      <p className="caption secondary center footnote">Лад не підключається до банку. Усі записи зберігаються на цьому пристрої.</p>
+      <p className="caption secondary center footnote">Лад не підключається до банку. {user ? 'Записи синхронізуються через ваш акаунт.' : 'Усі записи зберігаються на цьому пристрої.'}</p>
     </div>
   );
 }

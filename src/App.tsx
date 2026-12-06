@@ -25,7 +25,7 @@ const titles: Record<string, string> = {
 
 export default function App() {
   const { pathname } = useLocation();
-  const { toast, showToast, reminder, reminderDays, subscriptions } = useStore();
+  const { toast, showToast, reminder, reminderDays, subscriptions, ready } = useStore();
   const section = pathname.split('/')[1];
   const withTabs = !['welcome', 'setup'].includes(section);
 
@@ -37,7 +37,7 @@ export default function App() {
   // Нагадування про найближче списання підписки — раз на день під час відкриття застосунку.
   useEffect(() => {
     const key = 'lad:reminded';
-    if (!reminder || localStorage.getItem(key) === today()) return;
+    if (!ready || !reminder || localStorage.getItem(key) === today()) return;
     const soon = subscriptions
       .map(s => ({ ...s, date: nextCharge(s.day) }))
       .filter(s => daysBetween(today(), s.date) <= reminderDays)
@@ -46,7 +46,7 @@ export default function App() {
     localStorage.setItem(key, today());
     showToast(`${dayMonth(soon.date)} списання: ${soon.name}, ${formatUAH(soon.amount)}`, 5000, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [ready]);
 
   return (
     <div className={`app ${withTabs ? 'with-tabs' : ''}`}>
