@@ -152,3 +152,19 @@ test('навігація з клавіатури має видимий фоку�
   const outline = await page.evaluate(() => getComputedStyle(document.activeElement!).outlineStyle);
   expect(outline).not.toBe('none');
 });
+
+test('витрати: категорії чипами, підсумок і порожній стан', async ({ page }) => {
+  await page.goto('#/expenses');
+  await page.getByRole('radio', { name: 'Кафе' }).click();
+  const rows = page.locator('.rows .row');
+  await expect(rows.first()).toBeVisible();
+  for (const text of await rows.allTextContents()) expect(text).toContain('Кафе');
+  await expect(page.locator('.summary-total')).toContainText(`${await rows.count()} запис`);
+  await page.getByLabel('Пошук за закладом або товаром').fill('немає такого');
+  await expect(page.getByText('Нічого не знайдено')).toBeVisible();
+  await page.getByRole('button', { name: 'Шукати за весь час' }).click();
+  await expect(page.getByLabel('Період')).toHaveValue('all');
+  await page.getByRole('button', { name: 'Скинути фільтри' }).click();
+  await expect(page.getByRole('radio', { name: 'Усі' })).toHaveAttribute('aria-checked', 'true');
+  await expect(rows.first()).toBeVisible();
+});

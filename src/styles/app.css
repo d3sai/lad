@@ -441,3 +441,18 @@ a.group-row:hover { background: #fafafc; }
   .inline-form .btn { grid-column: 1 / -1; }
   .field-pair input, .field-pair select { padding: 0 8px; }
 }
+
+/* ---------- 05 Витрати: підсумок, чипи категорій, дні в картках ---------- */
+.expenses .summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+.summary-total { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+.summary-total .caption { margin-top: -2px; }
+.expenses .cat-chips { margin: 10px -20px 4px; padding: 0 20px; }
+.expenses .cat-chips .chip { padding: 0 14px; }
+.expenses .day { margin-top: 16px; }
+.expenses .day-head { margin-top: 0; padding: 0 4px 6px; }
+.expenses .rows.card { border-top: 0; padding: 0; overflow: hidden; }
+.expenses .rows.card .row { padding: 0 12px; }
+.expenses .rows.card .row-wrap:last-child .row { border-bottom: 0; }
+.expenses .row { min-height: 59px; border-radius: 0; }
+.expenses .empty-state { margin-top: 48px; }
+.expenses .empty-state .btn { padding: 0 20px; min-height: 44px; }

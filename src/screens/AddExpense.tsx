@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { Icon, NavBar, Segmented } from '../components/ui';
+import { Icon, NavBar, Segmented, useScrollHint } from '../components/ui';
 import { CATEGORIES, CATEGORY_ICON, type Category } from '../data';
 import { today } from '../dates';
 import { guess } from '../rules';
@@ -50,15 +50,7 @@ export default function AddExpense() {
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  // Ряд категорій гортається: затінення праворуч показує, що далі є ще категорії, а вибрана завжди видна.
-  const chips = useRef<HTMLDivElement>(null);
-  const [more, setMore] = useState(false);
-  const checkMore = () => { const el = chips.current; if (el) setMore(el.scrollLeft + el.clientWidth < el.scrollWidth - 2); };
-  useEffect(() => {
-    chips.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    checkMore();
-  }, [category]);
-  useEffect(() => { window.addEventListener('resize', checkMore); return () => window.removeEventListener('resize', checkMore); }, []);
+  const chips = useScrollHint(category); // затінення праворуч, якщо далі є ще категорії
 
   return (
     <div className="page add">
@@ -98,7 +90,7 @@ export default function AddExpense() {
         </div>
       )}
 
-      <div className={`chips${more ? ' more' : ''}`} role="radiogroup" aria-label="Категорія" ref={chips} onScroll={checkMore}>
+      <div className={`chips${chips.more ? ' more' : ''}`} role="radiogroup" aria-label="Категорія" ref={chips.ref} onScroll={chips.onScroll}>
         {CATEGORIES.map(c => (
           <button key={c} type="button" role="radio" aria-checked={c === category} className="chip" onClick={() => setCategory(c)}>
             {c}

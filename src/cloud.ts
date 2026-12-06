@@ -5,17 +5,16 @@ import {
   createUserWithEmailAndPassword, getAuth, onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut,
 } from 'firebase/auth';
 import {
-  collection, doc, initializeFirestore, onSnapshot, persistentLocalCache, persistentMultipleTabManager, writeBatch,
+  collection, doc, initializeFirestore, memoryLocalCache, onSnapshot, writeBatch,
 } from 'firebase/firestore';
 import type { Data } from './data';
 import { firebaseConfig } from './firebase-config';
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
-const db = initializeFirestore(app, {
-  localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }), // офлайн-копія в IndexedDB
-  ignoreUndefinedProperties: true,
-});
+// Кеш Firestore — у пам'яті: постійний кеш в IndexedDB у WebKit (Safari) не надсилав записи на сервер.
+// Надійність офлайн забезпечують власна черга записів (outbox) і копія даних у localStorage (див. store).
+const db = initializeFirestore(app, { localCache: memoryLocalCache(), ignoreUndefinedProperties: true });
 
 export type CloudUser = { uid: string; email: string };
 export const LISTS = ['expenses', 'inbox', 'subscriptions', 'shopping'] as const;
@@ -57,27 +56,45 @@ export function watchData(uid: string, onData: (d: Data | null) => void) {
   return () => stops.forEach(stop => stop());
 }
 
+type Op = { path: string[]; data?: unknown }; // data відсутнє — видалити документ
+const outboxKey = (uid: string) => `lad:outbox:${uid}`;
+const readOutbox = (uid: string): Op[] => { try { return JSON.parse(localStorage.getItem(outboxKey(uid)) ?? '[]'); } catch { return []; } };
+
 /** Записує в хмару лише різницю між станами: нові/змінені документи й видалені. */
-export async function push(uid: string, prev: Data | null, next: Data) {
-  const ops: ((b: ReturnType<typeof writeBatch>) => void)[] = [];
-  if (!prev || JSON.stringify(settingsOf(prev)) !== JSON.stringify(settingsOf(next))) {
-    ops.push(b => b.set(doc(db, 'users', uid), settingsOf(next)));
-  }
+export function push(uid: string, prev: Data | null, next: Data) {
+  const ops: Op[] = [];
+  if (!prev || JSON.stringify(settingsOf(prev)) !== JSON.stringify(settingsOf(next))) ops.push({ path: ['users', uid], data: settingsOf(next) });
   for (const l of LISTS) {
     const before = new Map<string, unknown>((prev?.[l] ?? []).map(x => [x.id, x]));
     const after = new Set<string>();
     for (const x of next[l]) {
       after.add(x.id);
-      if (JSON.stringify(before.get(x.id)) !== JSON.stringify(x)) ops.push(b => b.set(doc(db, 'users', uid, l, x.id), x));
+      if (JSON.stringify(before.get(x.id)) !== JSON.stringify(x)) ops.push({ path: ['users', uid, l, x.id], data: x });
     }
-    for (const id of before.keys()) if (!after.has(id)) ops.push(b => b.delete(doc(db, 'users', uid, l, id)));
+    for (const id of before.keys()) if (!after.has(id)) ops.push({ path: ['users', uid, l, id] });
   }
-  // Пакет Firestore — до 500 операцій.
-  for (let i = 0; i < ops.length; i += 400) {
-    const batch = writeBatch(db);
-    ops.slice(i, i + 400).forEach(op => op(batch));
-    await batch.commit();
-  }
+  if (!ops.length) return Promise.resolve();
+  // Спершу — у чергу на пристрої: якщо застосунок закриють без інтернету, зміни дошлються під час наступного запуску.
+  localStorage.setItem(outboxKey(uid), JSON.stringify([...readOutbox(uid), ...ops]));
+  return flush(uid);
+}
+
+let sending: Promise<void> = Promise.resolve();
+/** Надсилає чергу пакетами (до 400 операцій) і прибирає з неї лише те, що сервер підтвердив. */
+export function flush(uid: string) {
+  sending = sending.catch(() => {}).then(async () => {
+    for (let ops = readOutbox(uid); ops.length; ops = readOutbox(uid)) {
+      const part = ops.slice(0, 400);
+      const batch = writeBatch(db);
+      for (const op of part) {
+        const ref = doc(db, op.path[0], ...op.path.slice(1));
+        if (op.data === undefined) batch.delete(ref); else batch.set(ref, op.data as object);
+      }
+      await batch.commit(); // завершується після підтвердження сервера
+      localStorage.setItem(outboxKey(uid), JSON.stringify(readOutbox(uid).slice(part.length)));
+    }
+  });
+  return sending;
 }
 
 const MESSAGES: Record<string, string> = {

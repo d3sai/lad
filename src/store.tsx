@@ -7,13 +7,14 @@ import { guess } from './rules';
 export const ONBOARDED = 'lad:onboarded';
 const KEY = 'lad:data:v1';
 const CLOUD = 'lad:cloud'; // на цьому пристрої входили в акаунт — підвантажити Firebase під час запуску
+const MIRROR = 'lad:cloud-data'; // остання копія даних акаунта — показати одразу й без інтернету
 
 const cloud = () => import('./cloud');
 
 /** Без акаунта дані зберігаються на пристрої (localStorage), після входу — у Firestore. Підтверджені записи зникають із «Вхідних» після перезапуску. */
 function load(): Data {
   try {
-    const saved = localStorage.getItem(KEY);
+    const saved = localStorage.getItem(localStorage.getItem(CLOUD) === '1' && localStorage.getItem(MIRROR) ? MIRROR : KEY);
     if (saved) {
       const data = JSON.parse(saved) as Data;
       return { ...data, inbox: data.inbox.filter(r => !r.confirmed) };
@@ -40,7 +41,7 @@ function useStoreState() {
 
   const show = (d: Data) => { ref.current = d; setData(d); };
 
-  useEffect(() => { if (!user) localStorage.setItem(KEY, JSON.stringify(data)); }, [data, user]);
+  useEffect(() => { localStorage.setItem(user ? MIRROR : KEY, JSON.stringify(data)); }, [data, user]);
 
   useEffect(() => {
     if (!cloudOn) return;
@@ -54,6 +55,7 @@ function useStoreState() {
         setUser(u);
         account.current = u?.uid ?? null;
         if (!u) { setReady(true); return; }
+        void c.flush(u.uid).catch(() => {}); // дослати зміни, зроблені без інтернету
         let first = true;
         let uploaded = false;
         stopData = c.watchData(u.uid, remote => {
@@ -103,6 +105,7 @@ function useStoreState() {
     const c = await cloud();
     await c.logOut();
     localStorage.removeItem(CLOUD);
+    localStorage.removeItem(MIRROR);
     setCloudOn(false);
     account.current = null;
     setUser(null);

@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 
 const urls = import.meta.glob('../assets/icons/*.svg', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
@@ -81,3 +81,19 @@ export const Toggle = ({ checked }: { checked: boolean }) => (
 );
 
 export const Chevron = () => <span className="chevron" aria-hidden="true">›</span>;
+
+/**
+ * Ряд чипів, що гортається: `more` — праворуч є ще чипи (показуємо затінення),
+ * а вибраний чип після зміни `selected` прокручується у видиму зону.
+ */
+export function useScrollHint(selected: unknown) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  const check = () => { const el = ref.current; if (el) setMore(el.scrollLeft + el.clientWidth < el.scrollWidth - 2); };
+  useEffect(() => {
+    ref.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    check();
+  }, [selected]);
+  useEffect(() => { window.addEventListener('resize', check); return () => window.removeEventListener('resize', check); }, []);
+  return { ref, more, onScroll: check };
+}
