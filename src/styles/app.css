@@ -61,7 +61,7 @@ hr { border: 0; border-top: 1px solid var(--color-divider); margin: 0; }
   padding: calc(var(--safe-top) + 4px) var(--margin) 32px;
   animation: dissolve var(--dissolve) var(--ease-out);
 }
-.with-tabs .screen { padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 32px); }
+.with-tabs .screen { padding-bottom: calc(var(--tabbar-h) + max(var(--safe-bottom), 8px) + 32px); }
 .page { display: flex; flex-direction: column; }
 
 /* Великий заголовок вкладки: H1 на y=61, кнопка налаштувань 34 px (ціль 56 px) */
@@ -112,7 +112,7 @@ hr { border: 0; border-top: 1px solid var(--color-divider); margin: 0; }
 .tab-bar {
   position: fixed; inset: auto 0 0;
   display: grid; grid-template-columns: 1fr 1fr 59px 1fr 1fr;
-  padding: 0 5px var(--safe-bottom);
+  padding: 0 5px max(var(--safe-bottom), 8px);
   background: var(--color-surface);
   border-top: 1px solid var(--color-divider);
   z-index: 10;
@@ -135,7 +135,7 @@ hr { border: 0; border-top: 1px solid var(--color-divider); margin: 0; }
 .tab-add:focus-visible { outline-offset: 6px; border-radius: 50%; }
 
 /* Плашка «Витрату збережено» (стиль Success, поява знизу 24 px за 350 мс) */
-.toast { position: fixed; left: 0; right: 0; bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 16px); display: flex; justify-content: center; pointer-events: none; z-index: 11; }
+.toast { position: fixed; left: 0; right: 0; bottom: calc(var(--tabbar-h) + max(var(--safe-bottom), 8px) + 16px); display: flex; justify-content: center; pointer-events: none; z-index: 11; }
 .toast-body { padding: 10px 16px; border-radius: var(--radius-m); background: var(--color-success); color: #fff; font: var(--font-button); box-shadow: 0 4px 16px rgb(0 0 0 / 0.15); animation: toast-in 350ms var(--ease-out); }
 
 /* ---------- Загальні блоки ---------- */
@@ -190,7 +190,7 @@ a.row.active { background: var(--color-primary-soft); }
 .inbox-text .caption { margin-top: -4px; }
 .inbox-head .amount-s { padding-top: 9.5px; }
 .inbox-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7.5px; margin-top: 11.5px; }
-.inbox-actions .btn { min-height: 45px; }
+.inbox-actions .btn { min-height: 45px; padding: 0 8px; white-space: nowrap; }
 .inbox-list + .btn { min-height: 52px; margin-top: 14.5px; }
 .empty-state { display: grid; justify-items: center; gap: 12px; margin: 170px auto 0; max-width: 300px; text-align: center; animation: dissolve 300ms var(--ease-out); }
 .empty-icon { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: var(--color-surface); }
