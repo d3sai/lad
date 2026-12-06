@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { Icon, IconBox, LargeHeader } from '../components/ui';
+import { relativeDay } from '../dates';
 import { formatUAH } from '../money';
 import { useStore } from '../store';
 
@@ -11,8 +12,9 @@ const plural = (n: number) =>
 const step = (i: number) => ({ '--i': i }) as CSSProperties;
 
 export default function Inbox() {
-  const { inbox, confirm, confirmAll } = useStore();
-  const pending = inbox.filter(r => !r.confirmed).length;
+  const { inbox, expenseById, confirm, confirmAll } = useStore();
+  const records = inbox.flatMap(r => { const e = expenseById(r.expenseId); return e ? [{ ...r, e }] : []; });
+  const pending = records.filter(r => !r.confirmed).length;
   const allDone = pending === 0;
 
   return (
@@ -31,15 +33,15 @@ export default function Inbox() {
       ) : (
         <>
           <ul className="inbox-list">
-            {inbox.map((r, i) => (
+            {records.map(({ e, ...r }, i) => (
               <li key={r.id} className="card inbox-card stagger" style={step(i + 1)}>
                 <div className="inbox-head">
-                  <IconBox name={r.icon} size={40} icon={22} />
+                  <IconBox name={e.icon} size={40} icon={22} />
                   <div className="inbox-text">
-                    <span className="body">{r.merchant}</span>
-                    <span className="caption secondary">Сьогодні, {r.time} · {r.category}</span>
+                    <span className="body">{e.merchant}</span>
+                    <span className="caption secondary">{relativeDay(e.day)}, {e.time} · {e.category}</span>
                   </div>
-                  <span className="amount-s">{formatUAH(r.amount)}</span>
+                  <span className="amount-s">{formatUAH(e.amount)}</span>
                 </div>
                 <div className="inbox-actions">
                   <Link to={`/inbox/${r.id}`} className="btn btn-outline">Виправити</Link>
@@ -47,7 +49,7 @@ export default function Inbox() {
                     <span className="btn btn-confirmed" role="status">✓ Підтверджено</span>
                   ) : (
                     <button type="button" className="btn btn-primary" onClick={() => confirm(r.id)}
-                      aria-label={`Підтвердити: ${r.merchant}, ${formatUAH(r.amount)}`}>
+                      aria-label={`Підтвердити: ${e.merchant}, ${formatUAH(e.amount)}`}>
                       Підтвердити
                     </button>
                   )}
@@ -55,7 +57,7 @@ export default function Inbox() {
               </li>
             ))}
           </ul>
-          <button type="button" className="btn btn-outline btn-block stagger" style={step(inbox.length + 1)} onClick={confirmAll}>
+          <button type="button" className="btn btn-outline btn-block stagger" style={step(records.length + 1)} onClick={confirmAll}>
             Підтвердити всі
           </button>
         </>

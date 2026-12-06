@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router';
+import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { IconBox, LargeHeader, Segmented, Toggle } from '../components/ui';
+import { dayMonth, nextCharge } from '../dates';
 import { formatUAH, parseAmount } from '../money';
 import { useStore } from '../store';
 
@@ -22,7 +23,11 @@ export default function Planning() {
 }
 
 function Subscriptions() {
-  const { subscriptions, reminder, setReminder, reminderDays, setReminderDays } = useStore();
+  const store = useStore();
+  const { reminder, setReminder, reminderDays, setReminderDays } = store;
+  const subscriptions = store.subscriptions
+    .map(s => ({ ...s, date: nextCharge(s.day) }))
+    .sort((a, b) => a.date.localeCompare(b.date));
   const total = subscriptions.reduce((s, x) => s + x.amount, 0);
   const next = subscriptions[0];
 
@@ -33,21 +38,25 @@ function Subscriptions() {
         <p className="h1">{formatUAH(total)}</p>
         <hr />
         <p className="caption secondary">Найближче списання</p>
-        <p className="summary-line">
-          <span className="body">{next.name} · {next.date}</span>
-          <span className="amount-s">{formatUAH(next.amount)}</span>
-        </p>
+        {next ? (
+          <p className="summary-line">
+            <span className="body">{next.name} · {dayMonth(next.date)}</span>
+            <span className="amount-s">{formatUAH(next.amount)}</span>
+          </p>
+        ) : <p className="body secondary">Підписок ще немає</p>}
       </section>
       <h2 className="section-label">Усі підписки · {subscriptions.length}</h2>
       <ul className="rows rows-plain">
         {subscriptions.map(s => (
-          <li key={s.id} className="row">
-            <IconBox name={s.icon} />
-            <span className="row-text">
-              <span className="body">{s.name}</span>
-              <span className="caption secondary">{s.date}</span>
-            </span>
-            <span className="amount-s">{formatUAH(s.amount)}</span>
+          <li key={s.id}>
+            <Link to={`/planning/subscriptions/${s.id}`} className="row">
+              <IconBox name={s.icon} />
+              <span className="row-text">
+                <span className="body">{s.name}</span>
+                <span className="caption secondary">{dayMonth(s.date)}</span>
+              </span>
+              <span className="amount-s">{formatUAH(s.amount)}</span>
+            </Link>
           </li>
         ))}
       </ul>
@@ -66,12 +75,15 @@ function Subscriptions() {
           </select>
         </label>
       </div>
+      <Link to="/planning/subscriptions/new" className="add-row button-text">
+        <span className="add-box" aria-hidden="true">+</span>Додати підписку
+      </Link>
     </>
   );
 }
 
 function Shopping() {
-  const { shopping, toggleItem, addItem } = useStore();
+  const { shopping, toggleItem, addItem, clearDone } = useStore();
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
   const [price, setPrice] = useState('');
@@ -122,6 +134,7 @@ function Shopping() {
           <span className="add-box" aria-hidden="true">+</span>Додати позицію
         </button>
       )}
+      {done.length > 0 && <button type="button" className="link-more" onClick={clearDone}>Прибрати куплені ({done.length})</button>}
     </>
   );
 }

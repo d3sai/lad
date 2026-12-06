@@ -31,9 +31,12 @@ const screens = [
 ];
 
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 393, height: 852 }, reducedMotion: 'reduce', deviceScaleFactor: 1 });
 const rows = [];
 for (const [name, hash, act] of screens) {
+  // Окремий контекст (чисте сховище) і дата макета — 31 жовтня 2026 р.
+  const context = await browser.newContext({ viewport: { width: 393, height: 852 }, reducedMotion: 'reduce', deviceScaleFactor: 1 });
+  const page = await context.newPage();
+  await page.clock.setFixedTime(new Date('2026-10-31T15:00:00'));
   await page.goto(base + hash);
   await page.addStyleTag({ content: ':root{--safe-top:46px;--safe-bottom:34px}' });
   if (act) await act(page);
@@ -53,6 +56,7 @@ for (const [name, hash, act] of screens) {
     if (diff.data[i] === 255 && diff.data[i + 1] === 0) inArea++;
   }
   writeFileSync(`${out}/${name}.diff.png`, PNG.sync.write(diff));
+  await context.close();
   rows.push({ name, total: n, pct: ((inArea / (width * (BOTTOM - TOP))) * 100).toFixed(2) });
 }
 await browser.close();

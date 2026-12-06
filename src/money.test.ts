@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyKey, displayAmount, formatUAH, parseAmount } from './money';
+import { applyKey, displayAmount, formatUAH, parseAmount, parseLoose } from './money';
 
 const NB = ' ';
 
@@ -47,5 +47,11 @@ describe('parseAmount / displayAmount', () => {
     expect(displayAmount('')).toBe('0');
     expect(displayAmount('1245,6')).toBe(`1${NB}245,6`);
     expect(displayAmount('350,00')).toBe('350,00');
+  });
+});
+
+describe('parseLoose', () => {
+  it.each([['₴1,245.60', 1245.6], ['1 245,60 ₴', 1245.6], ['96', 96], ['UAH 1.850,00', 1850], ['249,5', 249.5], ['abc', 0]])('%s → %d', (input, out) => {
+    expect(parseLoose(input)).toBe(out);
   });
 });

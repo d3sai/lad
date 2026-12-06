@@ -1,4 +1,5 @@
-// Мокові дані з макетів Figma (стор. «8. ЛР6 · Hi-fi прототип»).
+// Демо-дані з макетів Figma (стор. «8. ЛР6 · Hi-fi прототип») + згенерована історія для статистики.
+import { addDays, nextCharge } from './dates';
 export type IconName =
   | 'shopping-cart' | 'fuel' | 'coffee' | 'pill' | 'car-taxi-front' | 'utensils' | 'tv' | 'music'
   | 'cloud' | 'dumbbell' | 'newspaper' | 'receipt-text';
@@ -24,26 +25,27 @@ export interface Expense {
   items?: Item[];
 }
 
+/** Запис у «Вхідних»: оплата вже записана у витрати й чекає на перевірку. */
 export interface InboxRecord {
   id: string;
-  merchant: string;
-  category: Category;
-  amount: number;
-  time: string;
-  icon: IconName;
-  card: string;
+  expenseId: string;
   /** Категорію визначено неточно (екран «Перевірка запису»). */
   uncertain?: boolean;
   confirmed: boolean;
 }
 
-export const TODAY = '2026-10-31';
+export interface Subscription { id: string; name: string; day: number; amount: number; icon: IconName }
+export interface ShoppingItem { id: string; name: string; price: number; done: boolean }
 
-export const inbox: InboxRecord[] = [
-  { id: 'kolos', merchant: 'Супермаркет «Колос»', category: 'Продукти', amount: 1245.6, time: '14:32', icon: 'shopping-cart', card: 'Visa •• 4821', uncertain: true, confirmed: false },
-  { id: 'shliakh', merchant: 'АЗС «Шлях»', category: 'Транспорт', amount: 1850, time: '09:15', icon: 'fuel', card: 'Visa •• 4821', confirmed: false },
-  { id: 'zerno', merchant: 'Кав’ярня «Зерно»', category: 'Кафе', amount: 96, time: '08:02', icon: 'coffee', card: 'Mastercard •• 1093', confirmed: false },
-];
+export interface Data {
+  expenses: Expense[];
+  inbox: InboxRecord[];
+  subscriptions: Subscription[];
+  shopping: ShoppingItem[];
+  cards: string[];
+  reminder: boolean;
+  reminderDays: number;
+}
 
 const kolosItems: Item[] = [
   { name: 'Кава зернова, 1 кг', price: 589, category: 'Продукти' },
@@ -56,30 +58,17 @@ const kolosItems: Item[] = [
   { name: 'Серветки', price: 64.4, category: 'Побут' },
 ];
 
-export const expenses: Expense[] = [
-  { id: 'e1', merchant: 'Супермаркет «Колос»', category: 'Продукти', amount: 1245.6, day: '2026-10-31', time: '14:32', icon: 'shopping-cart', card: 'Visa •• 4821', items: kolosItems },
-  { id: 'e2', merchant: 'АЗС «Шлях»', category: 'Транспорт', amount: 1850, day: '2026-10-31', time: '09:15', icon: 'fuel', card: 'Visa •• 4821' },
-  { id: 'e3', merchant: 'Кав’ярня «Зерно»', category: 'Кафе', amount: 96, day: '2026-10-31', time: '08:02', icon: 'coffee', card: 'Mastercard •• 1093' },
-  { id: 'e4', merchant: 'Аптека «Ромашка»', category: 'Здоров’я', amount: 312.4, day: '2026-10-30', time: '19:40', icon: 'pill', card: 'Visa •• 4821' },
-  { id: 'e5', merchant: 'Таксі', category: 'Транспорт', amount: 185, day: '2026-10-30', time: '18:05', icon: 'car-taxi-front', card: 'Visa •• 4821' },
-  { id: 'e6', merchant: 'Ресторан «Піч»', category: 'Кафе', amount: 1120, day: '2026-10-30', time: '13:10', icon: 'utensils', card: 'Mastercard •• 1093' },
-  { id: 'e7', merchant: 'Стрімінг «Кадр»', category: 'Підписки', amount: 249, day: '2026-10-29', time: '06:00', icon: 'tv', card: 'Visa •• 4821' },
-  { id: 'e8', merchant: 'Супермаркет «Колос»', category: 'Продукти', amount: 640.15, day: '2026-10-29', time: '20:15', icon: 'shopping-cart', card: 'Visa •• 4821' },
+const CARDS = ['Visa •• 4821', 'Mastercard •• 1093'];
+
+const SUBSCRIPTIONS: Subscription[] = [
+  { id: 's1', name: 'Стрімінг «Кадр»', day: 3, amount: 249, icon: 'tv' },
+  { id: 's2', name: 'Музика «Хвиля»', day: 7, amount: 149, icon: 'music' },
+  { id: 's3', name: 'Хмарне сховище', day: 12, amount: 99, icon: 'cloud' },
+  { id: 's4', name: 'Спортзал', day: 15, amount: 600, icon: 'dumbbell' },
+  { id: 's5', name: 'Новини «Тиждень»', day: 28, amount: 49, icon: 'newspaper' },
 ];
 
-export interface Subscription { id: string; name: string; date: string; amount: number; icon: IconName }
-
-export const subscriptions: Subscription[] = [
-  { id: 's1', name: 'Стрімінг «Кадр»', date: '3 листопада', amount: 249, icon: 'tv' },
-  { id: 's2', name: 'Музика «Хвиля»', date: '7 листопада', amount: 149, icon: 'music' },
-  { id: 's3', name: 'Хмарне сховище', date: '12 листопада', amount: 99, icon: 'cloud' },
-  { id: 's4', name: 'Спортзал', date: '15 листопада', amount: 600, icon: 'dumbbell' },
-  { id: 's5', name: 'Новини «Тиждень»', date: '28 листопада', amount: 49, icon: 'newspaper' },
-];
-
-export interface ShoppingItem { id: string; name: string; price: number; done: boolean }
-
-export const shopping: ShoppingItem[] = [
+const SHOPPING: ShoppingItem[] = [
   { id: 'p1', name: 'Молоко, 2 шт', price: 80, done: false },
   { id: 'p2', name: 'Хліб', price: 45, done: true },
   { id: 'p3', name: 'Яйця, 10 шт', price: 75, done: true },
@@ -89,59 +78,68 @@ export const shopping: ShoppingItem[] = [
   { id: 'p7', name: 'Зубна паста', price: 95, done: false },
 ];
 
-/** Статистика за періоди: частки категорій, щоденні суми (висоти стовпчиків), топ магазинів. */
-export const stats = {
-  month: {
-    label: 'Жовтень 2026',
-    total: 18420.5,
-    parts: [
-      { name: 'Продукти', share: 39, amount: 7240, color: 'var(--color-primary)' },
-      { name: 'Транспорт', share: 22, amount: 4120.5, color: 'var(--color-text)' },
-      { name: 'Кафе', share: 18, amount: 3310, color: 'var(--color-text-secondary)' },
-      { name: 'Інше', share: 21, amount: 3750, color: 'var(--color-divider)' },
-    ],
-    bars: [21, 58, 34, 10, 47, 23, 60, 36, 12, 49, 25, 62, 38, 14, 51, 27, 64, 40, 16, 53, 29, 66, 42, 18, 55, 31, 68, 44, 20, 57, 33],
-    ticks: ['1', '8', '15', '22', '31'],
-    top: [
-      { name: 'Супермаркет «Колос»', count: '12 покупок', amount: 5480.2 },
-      { name: 'АЗС «Шлях»', count: '6 покупок', amount: 3900 },
-      { name: 'Кав’ярня «Зерно»', count: '18 покупок', amount: 1728 },
-    ],
-  },
-  week: {
-    label: '26 жовтня – 1 листопада',
-    total: 5698.15,
-    parts: [
-      { name: 'Продукти', share: 33, amount: 1885.75, color: 'var(--color-primary)' },
-      { name: 'Транспорт', share: 36, amount: 2035, color: 'var(--color-text)' },
-      { name: 'Кафе', share: 21, amount: 1216, color: 'var(--color-text-secondary)' },
-      { name: 'Інше', share: 10, amount: 561.4, color: 'var(--color-divider)' },
-    ],
-    bars: [30, 44, 12, 52, 36, 64, 20],
-    ticks: ['Пн', 'Ср', 'Пт', 'Нд'],
-    top: [
-      { name: 'АЗС «Шлях»', count: '2 покупки', amount: 1850 },
-      { name: 'Супермаркет «Колос»', count: '3 покупки', amount: 1885.75 },
-      { name: 'Ресторан «Піч»', count: '1 покупка', amount: 1120 },
-    ],
-  },
-  year: {
-    label: '2026',
-    total: 176840.3,
-    parts: [
-      { name: 'Продукти', share: 41, amount: 72504.5, color: 'var(--color-primary)' },
-      { name: 'Транспорт', share: 20, amount: 35368, color: 'var(--color-text)' },
-      { name: 'Кафе', share: 16, amount: 28294.4, color: 'var(--color-text-secondary)' },
-      { name: 'Інше', share: 23, amount: 40673.4, color: 'var(--color-divider)' },
-    ],
-    bars: [40, 46, 52, 44, 58, 61, 66, 63, 55, 68],
-    ticks: ['Січ', 'Тра', 'Жов'],
-    top: [
-      { name: 'Супермаркет «Колос»', count: '118 покупок', amount: 52310.4 },
-      { name: 'АЗС «Шлях»', count: '57 покупок', amount: 36980 },
-      { name: 'Кав’ярня «Зерно»', count: '164 покупки', amount: 15744 },
-    ],
-  },
-} as const;
+// Звичні покупки для історії: заклад, категорія, іконка, мінімум, максимум, «вага» (частота).
+const POOL: [string, Category, IconName, number, number, number][] = [
+  ['Супермаркет «Колос»', 'Продукти', 'shopping-cart', 150, 900, 5],
+  ['АТБ', 'Продукти', 'shopping-cart', 80, 450, 4],
+  ['Кав’ярня «Зерно»', 'Кафе', 'coffee', 60, 140, 5],
+  ['АЗС «Шлях»', 'Транспорт', 'fuel', 600, 1900, 1],
+  ['Таксі', 'Транспорт', 'car-taxi-front', 120, 320, 2],
+  ['Ресторан «Піч»', 'Кафе', 'utensils', 450, 1400, 1],
+  ['Аптека «Ромашка»', 'Здоров’я', 'pill', 90, 520, 1],
+  ['Епіцентр', 'Побут', 'receipt-text', 200, 1500, 1],
+];
 
-export type Period = keyof typeof stats;
+/** Детермінований генератор випадкових чисел, щоб демо-історія була однаковою на всіх пристроях. */
+function random(seed: number) {
+  return () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+/** Демо-дані відносно дати `now`: три останні дні — як у макетах, раніше — згенерована історія за 4 місяці. */
+export function demo(now: string): Data {
+  const d = (n: number) => addDays(now, -n);
+  const expenses: Expense[] = [
+    { id: 'e1', merchant: 'Супермаркет «Колос»', category: 'Продукти', amount: 1245.6, day: d(0), time: '14:32', icon: 'shopping-cart', card: CARDS[0], items: kolosItems },
+    { id: 'e2', merchant: 'АЗС «Шлях»', category: 'Транспорт', amount: 1850, day: d(0), time: '09:15', icon: 'fuel', card: CARDS[0] },
+    { id: 'e3', merchant: 'Кав’ярня «Зерно»', category: 'Кафе', amount: 96, day: d(0), time: '08:02', icon: 'coffee', card: CARDS[1] },
+    { id: 'e4', merchant: 'Аптека «Ромашка»', category: 'Здоров’я', amount: 312.4, day: d(1), time: '19:40', icon: 'pill', card: CARDS[0] },
+    { id: 'e5', merchant: 'Таксі', category: 'Транспорт', amount: 185, day: d(1), time: '18:05', icon: 'car-taxi-front', card: CARDS[0] },
+    { id: 'e6', merchant: 'Ресторан «Піч»', category: 'Кафе', amount: 1120, day: d(1), time: '13:10', icon: 'utensils', card: CARDS[1] },
+    { id: 'e7', merchant: 'Стрімінг «Кадр»', category: 'Підписки', amount: 249, day: d(2), time: '21:30', icon: 'tv', card: CARDS[0] },
+    { id: 'e8', merchant: 'Супермаркет «Колос»', category: 'Продукти', amount: 640.15, day: d(2), time: '20:15', icon: 'shopping-cart', card: CARDS[0] },
+  ];
+  const rnd = random(20261031);
+  const weights = POOL.reduce((s, p) => s + p[5], 0);
+  const pick = () => { let r = rnd() * weights; return POOL.find(p => (r -= p[5]) < 0) ?? POOL[0]; };
+  let n = 0;
+  for (let back = 3; back <= 120; back++) {
+    const day = d(back);
+    for (let k = rnd() < 0.6 ? 1 : 2; k > 0; k--) {
+      const [merchant, category, icon, min, max] = pick();
+      const minutes = 8 * 60 + Math.floor(rnd() * 14 * 60);
+      expenses.push({
+        id: `h${n++}`, merchant, category, icon, day, card: CARDS[rnd() < 0.7 ? 0 : 1],
+        amount: Math.round((min + rnd() * (max - min)) * 10) / 10,
+        time: `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`,
+      });
+    }
+    for (const s of SUBSCRIPTIONS) {
+      if (nextCharge(s.day, day) === day) expenses.push({ id: `h${n++}`, merchant: s.name, category: 'Підписки', icon: s.icon, day, time: '06:00', amount: s.amount, card: CARDS[0] });
+    }
+  }
+  return {
+    expenses,
+    inbox: [
+      { id: 'kolos', expenseId: 'e1', uncertain: true, confirmed: false },
+      { id: 'shliakh', expenseId: 'e2', confirmed: false },
+      { id: 'zerno', expenseId: 'e3', confirmed: false },
+    ],
+    subscriptions: SUBSCRIPTIONS,
+    shopping: SHOPPING,
+    cards: CARDS,
+    reminder: true,
+    reminderDays: 2,
+  };
+}
+
+export const empty = (): Data => ({ expenses: [], inbox: [], subscriptions: [], shopping: [], cards: [], reminder: true, reminderDays: 2 });

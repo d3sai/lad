@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import { IconBox, NavBar } from '../components/ui';
+import { dayMonth } from '../dates';
 import { formatUAH } from '../money';
 import { useStore } from '../store';
 
@@ -13,7 +14,7 @@ export default function Purchase({ id }: { id: string }) {
   const e = expenses.find(x => x.id === id);
   if (!e) return <Navigate to="/expenses" replace />;
 
-  const date = new Date(e.day + 'T12:00:00').toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' }).replace(' р.', '');
+  const date = dayMonth(e.day, true);
   const items = e.items ?? [];
   const shown = showAll ? items : items.slice(0, PREVIEW);
   const byCategory = Object.entries(
@@ -42,8 +43,8 @@ export default function Purchase({ id }: { id: string }) {
         <>
           <h3 className="section-label">Товари з чека · {items.length}</h3>
           <ul className="lines">
-            {shown.map(i => (
-              <li key={i.name} className="line"><span>{i.name}</span><span>{formatUAH(i.price)}</span></li>
+            {shown.map((i, n) => (
+              <li key={`${i.name}-${n}`} className="line"><span>{i.name}</span><span>{formatUAH(i.price)}</span></li>
             ))}
           </ul>
           {items.length > PREVIEW && (

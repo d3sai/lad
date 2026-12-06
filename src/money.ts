@@ -25,3 +25,11 @@ export function displayAmount(value: string): string {
   const [int, dec] = value.split(',');
   return group(int || '0') + (dec !== undefined ? ',' + dec : '');
 }
+
+/** Сума з довільного тексту («₴1,245.60», «1 245,60 ₴», «96»): останній роздільник з 1–2 цифрами після нього — десятковий. */
+export function parseLoose(text: string) {
+  const s = text.replace(/[^\d.,-]/g, '');
+  const m = s.match(/^(-?[\d.,]*?)[.,](\d{1,2})$/);
+  const n = m ? Number(`${m[1].replace(/[.,]/g, '')}.${m[2]}`) : Number(s.replace(/[.,]/g, ''));
+  return Number.isFinite(n) ? Math.abs(n) : 0;
+}

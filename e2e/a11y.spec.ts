@@ -1,7 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-const routes = ['welcome', 'setup', 'inbox', 'inbox/kolos', 'expenses', 'expenses/e1', 'add', 'scan', 'planning/subscriptions', 'planning/shopping', 'stats', 'settings'];
+const routes = ['welcome', 'setup', 'inbox', 'inbox/kolos', 'expenses', 'expenses/e1', 'add', 'scan', 'planning/subscriptions', 'planning/subscriptions/s1',
+  'planning/shopping', 'stats', 'settings', 'settings/cards', 'settings/categories', 'settings/currency', 'settings/notifications', 'settings/data'];
 
 // Автоматична перевірка WCAG 2.1 A/AA (axe-core) для кожного екрана.
 for (const r of routes) {

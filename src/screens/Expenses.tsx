@@ -1,25 +1,22 @@
 import { useEffect, useState } from 'react';
 import { NavLink, useParams } from 'react-router';
 import { Icon, IconBox, LargeHeader } from '../components/ui';
-import { CATEGORIES, TODAY, type Expense } from '../data';
+import { CATEGORIES, type Expense } from '../data';
+import { dayMonth, MONTHS, relativeDay, today } from '../dates';
 import { formatUAH } from '../money';
 import { useStore } from '../store';
 import Purchase from './Purchase';
 
-const dayTitle = (iso: string) => {
-  const d = new Date(iso + 'T12:00:00');
-  const date = d.toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' });
-  const diff = Math.round((Date.parse(TODAY) - Date.parse(iso)) / 86_400_000);
-  const name = diff === 0 ? 'Сьогодні' : diff === 1 ? 'Учора' : d.toLocaleDateString('uk-UA', { weekday: 'long' });
-  return `${name[0].toUpperCase()}${name.slice(1)}, ${date}`;
-};
+const dayTitle = (iso: string) => `${relativeDay(iso)}, ${dayMonth(iso)}`;
+const monthName = (ym: string) => `${MONTHS[Number(ym.slice(5)) - 1]}${ym.slice(0, 4) === today().slice(0, 4) ? '' : ` ${ym.slice(0, 4)}`}`;
 
 export default function Expenses() {
   const { id } = useParams();
   const { expenses, lastAddedId, clearLastAdded } = useStore();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
-  const [month, setMonth] = useState('2026-10');
+  const [month, setMonth] = useState(today().slice(0, 7));
+  const months = [...new Set([today().slice(0, 7), ...expenses.map(e => e.day.slice(0, 7))])].sort().reverse();
 
   // Підсвітка нового рядка (ЛР5) показується один раз.
   useEffect(() => {
@@ -30,10 +27,11 @@ export default function Expenses() {
 
   const q = query.trim().toLowerCase();
   const visible = expenses.filter(
-    e => e.day.startsWith(month) && (!category || e.category === category) && (!q || e.merchant.toLowerCase().includes(q)),
+    e => (month === 'all' || e.day.startsWith(month)) && (!category || e.category === category)
+      && (!q || e.merchant.toLowerCase().includes(q) || e.items?.some(i => i.name.toLowerCase().includes(q))),
   );
   const days = [...new Set(visible.map(e => e.day))].sort().reverse();
-  const groups = days.map(day => ({ day, list: visible.filter(e => e.day === day) }));
+  const groups = days.map(day => ({ day, list: visible.filter(e => e.day === day).sort((a, b) => b.time.localeCompare(a.time)) }));
   const newGroup = groups.findIndex(g => g.list.some(e => e.id === lastAddedId));
 
   return (
@@ -49,8 +47,8 @@ export default function Expenses() {
           <label className="filter">
             <span className="visually-hidden">Період</span>
             <select value={month} onChange={e => setMonth(e.target.value)}>
-              <option value="2026-10">Період: Жовтень</option>
-              <option value="2026-09">Період: Вересень</option>
+              {months.map(m => <option key={m} value={m}>Період: {monthName(m)}</option>)}
+              <option value="all">Період: Усі</option>
             </select>
           </label>
           <label className="filter">

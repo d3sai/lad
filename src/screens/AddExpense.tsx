@@ -1,28 +1,34 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Icon, NavBar, Segmented } from '../components/ui';
-import { CATEGORY_ICON, type Category } from '../data';
+import { CATEGORIES, CATEGORY_ICON, type Category } from '../data';
+import { today } from '../dates';
+import { guess } from '../rules';
 import { applyKey, displayAmount, parseAmount } from '../money';
 import { useStore } from '../store';
 
-const QUICK: Category[] = ['Продукти', 'Кафе', 'Транспорт', 'Побут'];
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', '⌫'];
 const MODES = [{ value: 'quick', label: 'Швидко' }, { value: 'detail', label: 'Детально' }] as const;
 
 export default function AddExpense() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const { expenses, addExpense, updateExpense } = useStore();
+  const { expenses, cards, addExpense, updateExpense } = useStore();
   const editing = expenses.find(e => e.id === params.get('edit'));
 
   const [mode, setMode] = useState<'quick' | 'detail'>('quick');
   const [value, setValue] = useState(editing ? String(editing.amount).replace('.', ',') : '');
   const [category, setCategory] = useState<Category>(editing?.category ?? 'Продукти');
   const [merchant, setMerchant] = useState(editing?.merchant ?? '');
+  const [day, setDay] = useState(editing?.day ?? today());
+  const [card, setCard] = useState(editing?.card ?? '');
   const amount = parseAmount(value);
 
   const save = () => {
-    const fields = { merchant: merchant.trim() || 'Ручний запис', category, amount, icon: CATEGORY_ICON[category] };
+    if (amount <= 0) return;
+    const g = guess(merchant);
+    const icon = g.sure && g.category === category ? g.icon : CATEGORY_ICON[category];
+    const fields = { merchant: merchant.trim() || 'Ручний запис', category, amount, icon, day, ...(card ? { card } : {}) };
     if (editing) {
       updateExpense(editing.id, fields);
       navigate(`/expenses/${editing.id}`, { replace: true });
@@ -31,6 +37,18 @@ export default function AddExpense() {
       navigate('/expenses', { replace: true });
     }
   };
+
+  // Введення суми з фізичної клавіатури (комп’ютер, iPad з клавіатурою).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement).closest('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
+      const key = e.key === 'Backspace' ? '⌫' : e.key === '.' ? ',' : e.key;
+      if (/^[\d,⌫]$/.test(key)) { e.preventDefault(); setValue(v => applyKey(v, key)); }
+      else if (e.key === 'Enter') save();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
   return (
     <div className="page add">
@@ -50,12 +68,28 @@ export default function AddExpense() {
       {mode === 'detail' && (
         <label className="text-field">
           <span className="caption secondary">Заклад</span>
-          <input value={merchant} onChange={e => setMerchant(e.target.value)} placeholder="Наприклад, Кав’ярня «Зерно»" />
+          <input value={merchant} onChange={e => { setMerchant(e.target.value); const g = guess(e.target.value); if (g.sure) setCategory(g.category); }}
+            placeholder="Наприклад, Кав’ярня «Зерно»" />
         </label>
+      )}
+      {mode === 'detail' && (
+        <div className="field-pair">
+          <label className="text-field">
+            <span className="caption secondary">Дата</span>
+            <input type="date" value={day} max={today()} onChange={e => e.target.value && setDay(e.target.value)} />
+          </label>
+          <label className="text-field">
+            <span className="caption secondary">Картка</span>
+            <select value={card} onChange={e => setCard(e.target.value)}>
+              <option value="">Готівка / інше</option>
+              {cards.map(c => <option key={c}>{c}</option>)}
+            </select>
+          </label>
+        </div>
       )}
 
       <div className="chips" role="radiogroup" aria-label="Категорія">
-        {QUICK.map(c => (
+        {CATEGORIES.map(c => (
           <button key={c} type="button" role="radio" aria-checked={c === category} className="chip" onClick={() => setCategory(c)}>
             {c}
           </button>

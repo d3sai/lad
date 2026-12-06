@@ -54,10 +54,73 @@ test('деталі покупки, пошук і фільтр', async ({ page })
   await expect(page.locator('.line')).toHaveCount(8);
 });
 
-test('сканування чека створює витрату', async ({ page }) => {
+test('чек із PDF: позиції, сума, збереження', async ({ page }) => {
   await page.goto('#/scan');
+  await page.getByTestId('receipt-file').setInputFiles('e2e/fixtures/receipt.pdf');
+  await expect(page.locator('#result-title')).toHaveText(/Розпізнано 4 позиції\s*223,20/);
+  await page.getByRole('button', { name: 'Видалити позицію 4' }).click();
   await page.getByRole('button', { name: 'Зберегти як витрату' }).click();
-  await expect(page.getByRole('link', { name: /Чек · 4 позиції/ })).toBeVisible();
+  await page.locator('.filter select').first().selectOption('all');
+  await page.getByRole('link', { name: /Атб-Маркет.*223,20/ }).click();
+  await expect(page.getByText('Товари з чека · 3')).toBeVisible();
+});
+
+test('чек із фото розпізнається OCR', async ({ page }, info) => {
+  test.skip(info.project.name !== 'chromium-phone', 'OCR завантажує модель з CDN — досить одного рушія');
+  test.setTimeout(180_000);
+  await page.goto('#/scan');
+  await page.getByTestId('receipt-file').setInputFiles('e2e/fixtures/receipt.png');
+  await expect(page.locator('#result-title')).toHaveText(/Розпізнано 4 позиції\s*223,20/, { timeout: 150_000 });
+  await expect(page.getByLabel('Позиція 2')).toHaveValue('Хліб Український');
+});
+
+test('автозапис через посилання з «Команд»', async ({ page }) => {
+  await page.goto('#/capture?m=WOG%20АЗС%20№12&a=₴1,250.50&c=Visa%20••%204821');
+  await expect(page).toHaveURL(/#\/inbox$/);
+  await expect(page.getByText('4 нові записи')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Підтвердити: WOG АЗС №12, 1 250,50/ })).toBeVisible();
+});
+
+test('дані зберігаються після перезапуску', async ({ page }) => {
+  await page.goto('#/planning/shopping');
+  await page.getByText('Молоко, 2 шт').click();
+  await expect(page.getByText('Куплено 3 з 7')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Куплено 3 з 7')).toBeVisible();
+});
+
+test('перевірка запису: зміна категорії знімає позначку', async ({ page }) => {
+  await page.goto('#/inbox/kolos');
+  await expect(page.getByText('Перевірте')).toBeVisible();
+  await page.getByLabel('Категорія').selectOption('Побут');
+  await expect(page.getByText('Перевірте')).toHaveCount(0);
+  await page.getByLabel('Заклад').fill('Магазин біля дому');
+  await page.getByRole('button', { name: 'Зберегти' }).click();
+  await page.goto('#/expenses');
+  await expect(page.getByRole('link', { name: /Магазин біля дому.*Побут/ })).toBeVisible();
+});
+
+test('підписка: додавання і видалення', async ({ page }) => {
+  await page.goto('#/planning/subscriptions');
+  await page.getByRole('link', { name: 'Додати підписку' }).click();
+  await page.getByLabel('Назва').fill('Netflix');
+  await page.getByLabel('Сума на місяць, ₴').fill('299');
+  await page.getByRole('button', { name: 'Зберегти' }).click();
+  await expect(page.getByRole('link', { name: /Netflix.*299,00/ })).toBeVisible();
+  await expect(page.getByText('Усі підписки · 6')).toBeVisible();
+  page.once('dialog', d => d.accept());
+  await page.getByRole('link', { name: /Netflix/ }).click();
+  await page.getByRole('button', { name: 'Видалити' }).click();
+  await expect(page.getByText('Усі підписки · 5')).toBeVisible();
+});
+
+test('статистика: перехід до попереднього місяця', async ({ page }) => {
+  await page.goto('#/stats');
+  const label = page.locator('.stats-total .caption');
+  const current = await label.textContent();
+  await page.getByRole('button', { name: 'Попередній період' }).click();
+  await expect(label).not.toHaveText(current!);
+  await expect(page.getByRole('button', { name: 'Наступний період' })).toBeEnabled();
 });
 
 test('нагадування про підписки і список покупок', async ({ page }) => {
