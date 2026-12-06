@@ -1,4 +1,5 @@
-// Знімає екрани застосунку 393×852 і порівнює їх з еталонами Figma з папки design/.
+// Знімає екрани застосунку 393×852 і порівнює їх з еталонами Figma з папки design/
+// (сторінка «9. ЛР7 · Hi-fi з входом»; прототип ЛР6 — сторінка 8 — не змінюється).
 // Запуск: npm run dev (в іншому терміналі), потім node scripts/compare.mjs [url]
 import { chromium } from '@playwright/test';
 import { PNG } from 'pngjs';
@@ -28,6 +29,7 @@ const screens = [
   ['10-shopping', '#/planning/shopping'],
   ['11-stats', '#/stats'],
   ['12-settings', '#/settings'],
+  ['13-account', '#/settings/account'],
 ];
 
 const browser = await chromium.launch();
