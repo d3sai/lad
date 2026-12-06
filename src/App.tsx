@@ -1,0 +1,59 @@
+import { useEffect } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router';
+import { TabBar } from './components/TabBar';
+import { ONBOARDED, useStore } from './store';
+import Welcome from './screens/Welcome';
+import Setup from './screens/Setup';
+import Inbox from './screens/Inbox';
+import Review from './screens/Review';
+import Expenses from './screens/Expenses';
+import AddExpense from './screens/AddExpense';
+import Scan from './screens/Scan';
+import Planning from './screens/Planning';
+import Stats from './screens/Stats';
+import Settings from './screens/Settings';
+
+
+
+const titles: Record<string, string> = {
+  welcome: 'Вітання', setup: 'Налаштування автозапису', inbox: 'Вхідні', expenses: 'Витрати', add: 'Нова витрата',
+  scan: 'Сканування чека', planning: 'Планування', stats: 'Статистика', settings: 'Налаштування',
+};
+
+export default function App() {
+  const { pathname } = useLocation();
+  const { toast } = useStore();
+  const section = pathname.split('/')[1];
+  const withTabs = !['welcome', 'setup'].includes(section);
+
+  useEffect(() => {
+    document.title = `${titles[section] ?? 'Лад'} · Лад`;
+    window.scrollTo(0, 0);
+  }, [pathname, section]);
+
+  return (
+    <div className={`app ${withTabs ? 'with-tabs' : ''}`}>
+      <main className="screen" key={pathname}>
+        <Routes>
+          <Route path="/" element={<Navigate to={localStorage.getItem(ONBOARDED) ? '/inbox' : '/welcome'} replace />} />
+          <Route path="/welcome" element={<Welcome />} />
+          <Route path="/setup" element={<Setup />} />
+          <Route path="/inbox" element={<Inbox />} />
+          <Route path="/inbox/:id" element={<Review />} />
+          <Route path="/expenses/:id?" element={<Expenses />} />
+          <Route path="/add" element={<AddExpense />} />
+          <Route path="/scan" element={<Scan />} />
+          <Route path="/planning" element={<Navigate to="/planning/subscriptions" replace />} />
+          <Route path="/planning/:tab" element={<Planning />} />
+          <Route path="/stats" element={<Stats />} />
+          <Route path="/settings" element={<Settings />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </main>
+      <div className="toast" role="status" aria-live="polite">
+        {toast && <span className="toast-body">✓ {toast}</span>}
+      </div>
+      {withTabs && <TabBar />}
+    </div>
+  );
+}
