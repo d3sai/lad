@@ -397,7 +397,7 @@ a.group-row:hover { background: #fafafc; }
 .shutter:disabled { opacity: 0.4; cursor: default; }
 .progress { width: 100%; height: 8px; margin: 10px 0 4px; accent-color: var(--color-primary); }
 .result-row { display: flex; align-items: center; gap: 12px; min-height: 40px; border-bottom: 0.5px solid var(--color-divider); }
-.result .result-item { display: grid; grid-template-columns: 1fr 84px 32px; gap: 6px; }
+.result .result-item { display: grid; grid-template-columns: 1fr 62px 26px; gap: 4px; }
 .result-input { flex: 1; min-width: 0; min-height: 31px; padding: 0 2px; border: 0; border-radius: 4px; background: none; font: inherit; }
 .result-input:focus { outline: 2px solid var(--color-primary); outline-offset: 0; background: var(--color-surface); }
 .result-input.price { text-align: right; }
