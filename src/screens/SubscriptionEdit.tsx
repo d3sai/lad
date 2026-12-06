@@ -54,7 +54,7 @@ export default function SubscriptionEdit() {
         </select>
       </label>
       <p className="caption secondary add-label">Іконка</p>
-      <div className="chips" role="radiogroup" aria-label="Іконка">
+      <div className="chips wrap" role="radiogroup" aria-label="Іконка">
         {ICONS.map(i => (
           <button key={i.name} type="button" role="radio" aria-checked={icon === i.name} className="chip chip-icon" onClick={() => setIcon(i.name)}>
             <Icon name={i.name} size={18} />{i.label}

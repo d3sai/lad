@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Icon, NavBar, Segmented } from '../components/ui';
 import { CATEGORIES, CATEGORY_ICON, type Category } from '../data';
@@ -50,6 +50,16 @@ export default function AddExpense() {
     return () => window.removeEventListener('keydown', onKey);
   });
 
+  // Ряд категорій гортається: затінення праворуч показує, що далі є ще категорії, а вибрана завжди видна.
+  const chips = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  const checkMore = () => { const el = chips.current; if (el) setMore(el.scrollLeft + el.clientWidth < el.scrollWidth - 2); };
+  useEffect(() => {
+    chips.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    checkMore();
+  }, [category]);
+  useEffect(() => { window.addEventListener('resize', checkMore); return () => window.removeEventListener('resize', checkMore); }, []);
+
   return (
     <div className="page add">
       <NavBar
@@ -88,7 +98,7 @@ export default function AddExpense() {
         </div>
       )}
 
-      <div className="chips" role="radiogroup" aria-label="Категорія">
+      <div className={`chips${more ? ' more' : ''}`} role="radiogroup" aria-label="Категорія" ref={chips} onScroll={checkMore}>
         {CATEGORIES.map(c => (
           <button key={c} type="button" role="radio" aria-checked={c === category} className="chip" onClick={() => setCategory(c)}>
             {c}
