@@ -58,9 +58,13 @@ test('чек із PDF: позиції, сума, збереження', async ({
   await page.goto('#/scan');
   await page.getByTestId('receipt-file').setInputFiles('e2e/fixtures/receipt.pdf');
   await expect(page.locator('#result-title')).toHaveText(/Розпізнано 4 позиції\s*223,20/);
+  // «Разом» рахується за позиціями: зміна ціни й видалення позиції одразу змінюють суму.
+  await page.getByLabel('Ціна позиції 2, ₴').fill('30,50');
+  await expect(page.getByRole('textbox', { name: 'Разом, ₴' })).toHaveValue('228,20');
   await page.getByRole('button', { name: 'Видалити позицію 4' }).click();
+  await expect(page.getByRole('textbox', { name: 'Разом, ₴' })).toHaveValue('199,30');
   await page.getByRole('button', { name: 'Зберегти як витрату' }).click();
-  await page.getByRole('link', { name: /Атб-Маркет.*223,20/ }).click();
+  await page.getByRole('link', { name: /^АТБ.*199,30/ }).click();
   await expect(page.getByText('Товари з чека · 3')).toBeVisible();
 });
 
@@ -71,6 +75,29 @@ test('чек із фото розпізнається OCR', async ({ page }, inf
   await page.getByTestId('receipt-file').setInputFiles('e2e/fixtures/receipt.png');
   await expect(page.locator('#result-title')).toHaveText(/Розпізнано 4 позиції\s*223,20/, { timeout: 150_000 });
   await expect(page.getByLabel('Позиція 2')).toHaveValue('Хліб Український');
+});
+
+test('чек із фото з телефона: нахил, тінь, тло столу', async ({ page }, info) => {
+  test.skip(info.project.name !== 'chromium-phone', 'OCR завантажує модель з CDN — досить одного рушія');
+  test.setTimeout(180_000);
+  await page.goto('#/scan');
+  await page.getByTestId('receipt-file').setInputFiles('e2e/fixtures/receipt-photo.jpg');
+  await expect(page.locator('#result-title')).toHaveText(/Розпізнано 4 позиції\s*223,20/, { timeout: 150_000 });
+  await expect(page.locator('#total-hint')).toHaveCount(0); // сума позицій збігається із сумою чека
+  await page.getByRole('button', { name: 'Зберегти як витрату' }).click();
+  await expect(page.getByRole('link', { name: /^АТБ.*223,20/ })).toBeVisible();
+});
+
+test('нова витрата · детально: сума з поля, заклад, збереження', async ({ page }) => {
+  await page.goto('#/add');
+  await page.getByRole('tab', { name: 'Детально' }).click();
+  await expect(page.locator('.keypad')).toHaveCount(0);
+  await page.getByLabel('Сума, ₴').fill('1245.567');
+  await expect(page.getByLabel('Сума, ₴')).toHaveValue('1245,56');
+  await page.getByLabel('Заклад').fill('Аптека «Подорожник»');
+  await page.getByRole('button', { name: 'Зберегти витрату' }).click();
+  await expect(page).toHaveURL(/#\/expenses$/);
+  await expect(page.getByRole('link', { name: /Аптека «Подорожник».*1 245,56/ })).toBeVisible();
 });
 
 test('автозапис через посилання з «Команд»', async ({ page }) => {
@@ -167,4 +194,17 @@ test('витрати: категорії чипами, підсумок і по�
   await page.getByRole('button', { name: 'Скинути фільтри' }).click();
   await expect(page.getByRole('radio', { name: 'Усі' })).toHaveAttribute('aria-checked', 'true');
   await expect(rows.first()).toBeVisible();
+});
+
+test('покупка без чека: прикріпити чек, редагування відкривається детально', async ({ page }) => {
+  await page.goto('#/expenses');
+  await page.getByRole('link', { name: /Таксі/ }).click();
+  await page.getByRole('link', { name: 'Прикріпити чек' }).click();
+  await page.getByTestId('receipt-file').setInputFiles('e2e/fixtures/receipt.pdf');
+  await page.getByRole('button', { name: 'Прикріпити до запису' }).click();
+  await expect(page.getByText('Товари з чека · 4')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Прикріпити чек' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Редагувати' }).click();
+  await expect(page.getByLabel('Заклад')).toHaveValue('Таксі');
+  await expect(page.getByLabel('Сума, ₴')).toHaveValue('185');
 });

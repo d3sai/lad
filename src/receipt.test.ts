@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseReceipt } from './receipt';
+import { findChain, mergeNames, parseReceipt } from './receipt';
 
 const atb = `ТОВ "АТБ-МАРКЕТ"
 Магазин №1024
@@ -22,7 +22,7 @@ const atb = `ТОВ "АТБ-МАРКЕТ"
 describe('parseReceipt', () => {
   it('розбирає фіскальний чек', () => {
     const r = parseReceipt(atb);
-    expect(r.merchant).toBe('Атб-Маркет');
+    expect(r.merchant).toBe('АТБ'); // відома мережа — назва без помилок OCR і юридичної частини
     expect(r.total).toBe(188.2);
     expect(r.date).toBe('2026-10-31');
     expect(r.time).toBe('14:32');
@@ -36,5 +36,78 @@ describe('parseReceipt', () => {
 
   it('текст без чека не ламає розбір', () => {
     expect(parseReceipt('просто текст')).toMatchObject({ items: [], total: null });
+  });
+
+  it('витримує типові помилки OCR фото: краї, латиниця, перша цифра суми', () => {
+    const r = parseReceipt([
+      '|  тов "АТБ-МАРКЕТ"   |',
+      '1 молоко Галичина 2,5% 0,91        |',
+      '| 2 х 39,90        19,80 А       ї',
+      '{ Cup кисломолочний 5%     89,00 A   |',
+      '| CYMA        168,80     |',
+    ].join('\n'));
+    expect(r.items).toEqual([
+      { name: 'Молоко Галичина 2,5% ×2', price: 79.8, category: 'Продукти' },
+      { name: 'Сир кисломолочний 5%', price: 89, category: 'Продукти' },
+    ]);
+    expect(r.total).toBe(168.8);
+  });
+
+  it('квитанція-таблиця «Назва · К-сть · Ціна · Сума» і підсумок із «грн»', () => {
+    const r = parseReceipt([
+      'ТОВ "Тест-Сервіс"',
+      'Найменування К-сть Ціна Сума',
+      'Консультація -. 1 450.00 и. 450.00 ;',
+      '"Налаштування ПЗ 2 300.00. 600.00',
+      'Оплата за послуги, листопад 1 1500.00 1500.00',
+      'РАЗОМ: 2550.00грн.',
+    ].join('\n'));
+    expect(r.items.map(i => [i.name, i.price])).toEqual([['Консультація', 450], ['Налаштування ПЗ ×2', 600], ['Оплата за послуги, листопад', 1500]]);
+    expect(r.total).toBe(2550);
+  });
+
+  it('кількість над назвою («2. X 281.00 =») і «Суна» замість «Сума»', () => {
+    const r = parseReceipt([
+      '2. X 281.00 =',
+      'БІГ МАК МЕНЮ 562.00 A',
+      'ж 2 БІГ МАК',
+      '2. X 24.00 =',
+      '~COYC_KИCЛOCOЛOДKИЙ = _ 48.00 A',
+      'БЕЗГОТІВКОВА 610.00 грн',
+      'Суна 610.00',
+    ].join('\n'));
+    expect(r.items.map(i => i.price)).toEqual([562, 48]);
+    expect(r.items[0].name).toBe('Біг Мак Меню ×2');
+    expect(r.items[1].name).toMatch(/^Соус .* ×2$/); // змішані латиниця й кирилиця — назву OCR відновлено частково
+    expect(r.total).toBe(610);
+  });
+
+  it('відома мережа за схожістю назви, цифри в словах', () => {
+    const r = parseReceipt(['ПІЇ "МакДонильд3 Мкренно Пд"', 'Закусочна', '2. X 24.00 =', 'С0ус кислосолодкий 48.00 A', 'Сума 48.00'].join('\n'));
+    expect(r.merchant).toBe('McDonald’s');
+    expect(r.items[0].name).toBe('Соус кислосолодкий ×2');
+    expect(findChain('ТОВ "Петренко"')).toBe('');
+  });
+
+  it('нерозпізнане «Сума», ціна без крапки, одна ціна в рядку з «x»', () => {
+    const r = parseReceipt([
+      'Хліб Український 25,50 А',
+      'Вода Моршинська 1, 5x 28,90 A',
+      'Кабель USB-C 1 12000 12000',
+      'Кава 35,00',
+      '1 oma 89,40',
+    ].join('\n'));
+    expect(r.items.map(i => [i.name, i.price])).toEqual([['Хліб Український', 25.5], ['Вода Моршинська 1, 5x', 28.9], ['Кава', 35]]);
+    expect(r.total).toBe(89.4); // кабель без крапки в цінах не додано: без нього позиції вже сходяться з сумою
+    const t = parseReceipt(['Консультація 1 450.00 450.00', 'Кабель USB-C 1 12000 12000', 'РАЗОМ 570.00'].join('\n'));
+    expect(t.items.map(i => [i.name, i.price])).toEqual([['Консультація', 450], ['Кабель USB-C', 120]]);
+  });
+
+  it('назви кирилицею з проходу українською, ціни — з основного', () => {
+    const main = parseReceipt(['2. X 24.00 =', 'COYC KHCNOCONOAKMH 48.00 A', 'Кава 35.00', 'Сума 83.00'].join('\n'));
+    const ukr = parseReceipt(['Соус кислосолодкий 43.00 A', 'Кава 35.00', 'Сума 78.00'].join('\n'));
+    const r = mergeNames(main, ukr);
+    expect(r.items.map(i => [i.name, i.price])).toEqual([['Соус кислосолодкий ×2', 48], ['Кава', 35]]);
+    expect(r.total).toBe(83);
   });
 });

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate, useNavigate } from 'react-router';
+import { Link, Navigate, useNavigate } from 'react-router';
 import { IconBox, NavBar } from '../components/ui';
 import { dayMonth } from '../dates';
 import { formatUAH } from '../money';
@@ -20,6 +20,7 @@ export default function Purchase({ id }: { id: string }) {
   const byCategory = Object.entries(
     items.reduce<Record<string, number>>((acc, i) => ({ ...acc, [i.category]: (acc[i.category] ?? 0) + i.price }), {}),
   ).sort((a, b) => b[1] - a[1]);
+  const itemsSum = items.reduce((s, i) => s + i.price, 0);
 
   const remove = () => {
     if (!window.confirm(`Видалити витрату «${e.merchant}» на ${formatUAH(e.amount)}?`)) return;
@@ -61,11 +62,15 @@ export default function Purchase({ id }: { id: string }) {
           <ul className="legend-list">
             {byCategory.map(([name, sum], i) => (
               <li key={name} className={i === 0 ? '' : 'secondary'}>
-                <span>{name} · {Math.round((sum / e.amount) * 100)}%</span><span>{formatUAH(sum)}</span>
+                <span>{name} · {Math.round((sum / itemsSum) * 100)}%</span><span>{formatUAH(sum)}</span>
               </li>
             ))}
           </ul>
         </>
+      )}
+
+      {items.length === 0 && (
+        <Link to={`/scan?attach=${e.id}`} className="btn btn-dashed btn-block purchase-attach">Прикріпити чек</Link>
       )}
 
       <div className="btn-pair">

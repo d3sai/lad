@@ -8,6 +8,13 @@ import { applyKey, displayAmount, parseAmount } from '../money';
 import { useStore } from '../store';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', '⌫'];
+/** Текст із поля суми → формат клавіатури екрана: цифри, кома, до 2 знаків після коми. */
+const typed = (raw: string) => {
+  const v = raw.replace(/\./g, ',').replace(/[^\d,]/g, '');
+  const [int, ...rest] = v.split(',');
+  const whole = (int.replace(/^0+(?=\d)/, '') || (v.startsWith(',') ? '0' : '')).slice(0, 7);
+  return v.includes(',') ? `${whole},${rest.join('').slice(0, 2)}` : whole;
+};
 const MODES = [{ value: 'quick', label: 'Швидко' }, { value: 'detail', label: 'Детально' }] as const;
 
 export default function AddExpense() {
@@ -16,7 +23,8 @@ export default function AddExpense() {
   const { expenses, cards, addExpense, updateExpense } = useStore();
   const editing = expenses.find(e => e.id === params.get('edit'));
 
-  const [mode, setMode] = useState<'quick' | 'detail'>('quick');
+  // Редагування відкривається детально — щоб було видно заклад, дату й картку.
+  const [mode, setMode] = useState<'quick' | 'detail'>(editing ? 'detail' : 'quick');
   const [value, setValue] = useState(editing ? String(editing.amount).replace('.', ',') : '');
   const [category, setCategory] = useState<Category>(editing?.category ?? 'Продукти');
   const [merchant, setMerchant] = useState(editing?.merchant ?? '');
@@ -41,7 +49,7 @@ export default function AddExpense() {
   // Введення суми з фізичної клавіатури (комп’ютер, iPad з клавіатурою).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).closest('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (mode !== 'quick' || (e.target as HTMLElement).closest('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
       const key = e.key === 'Backspace' ? '⌫' : e.key === '.' ? ',' : e.key;
       if (/^[\d,⌫]$/.test(key)) { e.preventDefault(); setValue(v => applyKey(v, key)); }
       else if (e.key === 'Enter') save();
@@ -62,10 +70,20 @@ export default function AddExpense() {
       />
       <Segmented label="Режим введення" options={MODES} value={mode} onChange={setMode} />
 
-      <p className="caption secondary center add-label" id="amount-label">Сума</p>
-      <output className="amount-xl center add-amount" aria-labelledby="amount-label" aria-live="polite">
-        {displayAmount(value)}{' '}₴
-      </output>
+      {mode === 'quick' ? (
+        <>
+          <p className="caption secondary center add-label" id="amount-label">Сума</p>
+          <output className="amount-xl center add-amount" aria-labelledby="amount-label" aria-live="polite">
+            {displayAmount(value)}{' '}₴
+          </output>
+        </>
+      ) : (
+        <label className="add-amount-field">
+          <span className="caption secondary center add-label">Сума, ₴</span>
+          <input className="amount-xl center" inputMode="decimal" enterKeyHint="done" placeholder="0" autoComplete="off"
+            value={value} onChange={e => setValue(typed(e.target.value))} onKeyDown={e => { if (e.key === 'Enter') save(); }} />
+        </label>
+      )}
 
       {mode === 'detail' && (
         <label className="text-field">
@@ -102,14 +120,20 @@ export default function AddExpense() {
         <Icon name="receipt-text" size={20} />Сканувати чек
       </Link>
 
-      <div className="keypad">
-        {KEYS.map(k => (
-          <button key={k} type="button" className="key" onClick={() => setValue(v => applyKey(v, k))}
-            aria-label={k === '⌫' ? 'Стерти' : k === ',' ? 'Кома' : undefined}>
-            {k}
-          </button>
-        ))}
-      </div>
+      {mode === 'quick' ? (
+        <div className="keypad">
+          {KEYS.map(k => (
+            <button key={k} type="button" className="key" onClick={() => setValue(v => applyKey(v, k))}
+              aria-label={k === '⌫' ? 'Стерти' : k === ',' ? 'Кома' : undefined}>
+              {k}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <button type="button" className="btn btn-primary btn-block btn-l add-save" disabled={amount <= 0} onClick={save}>
+          {editing ? 'Зберегти зміни' : 'Зберегти витрату'}
+        </button>
+      )}
     </div>
   );
 }

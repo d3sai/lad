@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { NavBar } from '../components/ui';
 import type { Item } from '../data';
-import { today } from '../dates';
-import { formatUAH, parseAmount } from '../money';
-import { prepare, readReceipt } from '../receipt';
+import { addDays, today } from '../dates';
+import { formatUAH, parseLoose } from '../money';
+import { readReceipt } from '../receipt';
 import { guess } from '../rules';
 import { useStore } from '../store';
 
-interface Draft { merchant: string; items: { name: string; price: string }[]; total: string; date?: string; time?: string }
+// auto — «Разом» рахується як сума позицій; вимикається, коли людина вводить суму вручну.
+interface Draft { merchant: string; items: { name: string; price: string }[]; total: string; auto: boolean; date: string; time?: string }
 
 const money = (n: number) => n.toFixed(2).replace('.', ',');
 
@@ -38,16 +39,21 @@ export default function Scan() {
     try {
       const r = await readReceipt(source, (stage, value) => setStatus({ stage, value }));
       const sum = r.items.reduce((s, i) => s + i.price, 0);
+      // Дата з чека — лише правдоподібна (не в майбутньому й не давніша за рік), інакше OCR міг її перекрутити.
+      const dated = r.date && r.date <= today() && r.date >= addDays(today(), -366);
       setDraft({
         merchant: r.merchant,
         items: r.items.map(i => ({ name: i.name, price: money(i.price) })),
         total: money(r.total ?? sum),
-        date: r.date && r.date <= today() ? r.date : undefined,
-        time: r.time,
+        auto: r.total === null || Math.abs(r.total - sum) < 0.01,
+        date: dated ? r.date! : today(),
+        time: dated ? r.time : undefined,
       });
       if (!r.items.length && !r.total) setError('Не вдалося знайти позиції й суму. Спробуйте чіткіше фото або введіть дані вручну.');
-    } catch {
-      setError('Не вдалося прочитати файл. Перевірте підключення до інтернету (модель розпізнавання завантажується один раз) і спробуйте ще.');
+    } catch (e) {
+      setError(e instanceof Error && e.message === 'image'
+        ? 'Не вдалося відкрити зображення. Збережіть його як JPG або PNG (чи зробіть знімок екрана) і спробуйте ще.'
+        : 'Не вдалося прочитати файл. Перевірте підключення до інтернету (модель розпізнавання завантажується один раз) і спробуйте ще.');
     } finally {
       setStatus(null);
     }
@@ -64,7 +70,10 @@ export default function Scan() {
   const shutter = async () => {
     if (stream && video.current) {
       const v = video.current;
-      const canvas = prepare(v, v.videoWidth, v.videoHeight);
+      const canvas = document.createElement('canvas'); // кадр без обробки — її робить розпізнавання
+      canvas.width = v.videoWidth;
+      canvas.height = v.videoHeight;
+      canvas.getContext('2d')!.drawImage(v, 0, 0);
       setPreview(canvas.toDataURL('image/jpeg', 0.8));
       stream.getTracks().forEach(t => t.stop());
       setStream(null);
@@ -80,9 +89,11 @@ export default function Scan() {
   };
 
   const items: Item[] = (draft?.items ?? [])
-    .filter(i => i.name.trim() && parseAmount(i.price) > 0)
-    .map(i => ({ name: i.name.trim(), price: parseAmount(i.price), category: guess(draft?.merchant ?? '').category }));
-  const total = parseAmount(draft?.total ?? '');
+    .filter(i => i.name.trim() && parseLoose(i.price) > 0)
+    .map(i => ({ name: i.name.trim(), price: parseLoose(i.price), category: guess(draft?.merchant ?? '').category }));
+  const itemsSum = Math.round(items.reduce((s, i) => s + i.price, 0) * 100) / 100;
+  const total = draft?.auto ? itemsSum : parseLoose(draft?.total ?? '');
+  const mismatch = items.length > 0 && Math.abs(itemsSum - total) >= 0.01;
 
   const save = () => {
     if (!draft || total <= 0) return;
@@ -94,7 +105,7 @@ export default function Scan() {
     }
     addExpense({
       merchant: draft.merchant.trim() || `Чек · ${items.length} позиції`, category: g.category, icon: g.icon,
-      amount: total, items, ...(draft.date ? { day: draft.date } : {}), ...(draft.time ? { time: draft.time } : {}),
+      amount: total, items, day: draft.date, ...(draft.time ? { time: draft.time } : {}),
     });
     navigate('/expenses', { replace: true });
   };
@@ -154,8 +165,22 @@ export default function Scan() {
           <button type="button" className="link-more caption-strong" onClick={() => setDraft({ ...draft, items: [...draft.items, { name: '', price: '' }] })}>+ Додати позицію</button>
           <label className="result-row">
             <span className="caption-strong">Разом, ₴</span>
-            <input className="result-input price button-text" inputMode="decimal" value={draft.total} onChange={e => setDraft({ ...draft, total: e.target.value })} />
+            <input className="result-input price button-text" inputMode="decimal" aria-describedby={mismatch ? 'total-hint' : undefined}
+              value={draft.auto ? money(itemsSum) : draft.total} onChange={e => setDraft({ ...draft, total: e.target.value, auto: false })} />
           </label>
+          {mismatch && (
+            <p className="caption warn-text result-hint" id="total-hint">
+              Сума позицій — {formatUAH(itemsSum)}.{' '}
+              <button type="button" className="link-more caption-strong" onClick={() => setDraft({ ...draft, auto: true })}>Рахувати за позиціями</button>
+            </p>
+          )}
+          {!attachTo && (
+            <label className="result-row">
+              <span className="caption secondary">Дата</span>
+              <input className="result-input price" type="date" max={today()} value={draft.date}
+                onChange={e => e.target.value && setDraft({ ...draft, date: e.target.value, time: undefined })} />
+            </label>
+          )}
           <button type="button" className="btn btn-primary btn-block" onClick={save} disabled={total <= 0}>
             {attachTo ? 'Прикріпити до запису' : 'Зберегти як витрату'}
           </button>

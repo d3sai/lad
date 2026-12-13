@@ -456,3 +456,27 @@ a.group-row:hover { background: #fafafc; }
 .expenses .row { min-height: 59px; border-radius: 0; }
 .expenses .empty-state { margin-top: 48px; }
 .expenses .empty-state .btn { padding: 0 20px; min-height: 44px; }
+
+/* Сканування: підказка, коли «Разом» не дорівнює сумі позицій */
+.result-hint { padding: 6px 0; }
+.result-hint .link-more { display: inline; min-height: 0; padding: 0; }
+
+/* Нова витрата · Детально: сума — поле з цифровою клавіатурою системи, поля форми однакові в усіх браузерах */
+.add-amount-field { display: grid; justify-items: center; }
+.add-amount-field input { width: 100%; height: 64px; border: 0; border-bottom: 1.5px solid var(--color-border); border-radius: 0; background: none; color: var(--color-text); }
+.add-amount-field input:focus { outline: none; border-bottom-color: var(--color-primary); }
+.add-amount-field input::placeholder { color: var(--color-text-secondary); }
+.text-field input, .text-field select { -webkit-appearance: none; appearance: none; width: 100%; color: var(--color-text); font: var(--font-body); }
+.text-field select {
+  padding-right: 34px; text-overflow: ellipsis;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%);
+  background-position: right 18px top 22px, right 13px top 22px; background-size: 5px 5px; background-repeat: no-repeat;
+}
+.text-field select:focus { outline: none; border: 2px solid var(--color-primary); padding-left: 11px; padding-right: 33px; }
+.text-field input[type='date'] { display: flex; align-items: center; text-align: left; }
+.text-field input[type='date']::-webkit-date-and-time-value { text-align: left; }
+.add-save { margin-top: 20px; }
+@media (max-width: 360px) {
+  .add .field-pair { grid-template-columns: 1fr; gap: 0; }
+}
+.purchase-attach { margin-top: 16px; }
