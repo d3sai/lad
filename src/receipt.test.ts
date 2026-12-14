@@ -22,7 +22,7 @@ const atb = `ТОВ "АТБ-МАРКЕТ"
 describe('parseReceipt', () => {
   it('розбирає фіскальний чек', () => {
     const r = parseReceipt(atb);
-    expect(r.merchant).toBe('АТБ'); // відома мережа — назва без помилок OCR і юридичної частини
+    expect(r.merchant).toBe('АТБ');
     expect(r.total).toBe(188.2);
     expect(r.date).toBe('2026-10-31');
     expect(r.time).toBe('14:32');
@@ -78,7 +78,7 @@ describe('parseReceipt', () => {
     ].join('\n'));
     expect(r.items.map(i => i.price)).toEqual([562, 48]);
     expect(r.items[0].name).toBe('Біг Мак Меню ×2');
-    expect(r.items[1].name).toMatch(/^Соус .* ×2$/); // змішані латиниця й кирилиця — назву OCR відновлено частково
+    expect(r.items[1].name).toMatch(/^Соус .* ×2$/);
     expect(r.total).toBe(610);
   });
 
@@ -98,7 +98,7 @@ describe('parseReceipt', () => {
       '1 oma 89,40',
     ].join('\n'));
     expect(r.items.map(i => [i.name, i.price])).toEqual([['Хліб Український', 25.5], ['Вода Моршинська 1, 5x', 28.9], ['Кава', 35]]);
-    expect(r.total).toBe(89.4); // кабель без крапки в цінах не додано: без нього позиції вже сходяться з сумою
+    expect(r.total).toBe(89.4);
     const t = parseReceipt(['Консультація 1 450.00 450.00', 'Кабель USB-C 1 12000 12000', 'РАЗОМ 570.00'].join('\n'));
     expect(t.items.map(i => [i.name, i.price])).toEqual([['Консультація', 450], ['Кабель USB-C', 120]]);
   });

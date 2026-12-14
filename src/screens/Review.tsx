@@ -21,7 +21,6 @@ export default function Review() {
   const cardOptions = [...new Set([...cards, 'Apple Pay', draft.card ?? 'Apple Pay'])];
 
   const save = () => {
-    // Якщо категорію змінено вручну, іконку беремо за закладом або за категорією.
     const g = guess(draft.merchant);
     const icon = draft.category === expense.category ? draft.icon : g.sure && g.category === draft.category ? g.icon : CATEGORY_ICON[draft.category];
     updateExpense(expense.id, { ...draft, merchant: draft.merchant.trim() || expense.merchant, icon }, true);

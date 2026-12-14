@@ -1,4 +1,3 @@
-// Складає «Figma | код» (і за потреби diff) в одне зображення: node scripts/side.mjs 03-inbox [diff]
 import { PNG } from 'pngjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 

@@ -3,7 +3,6 @@ import { Navigate, useSearchParams } from 'react-router';
 import { parseLoose } from '../money';
 import { ONBOARDED, useStore } from '../store';
 
-/** Точка входу автоматизації «Команд»: …/#/capture?m=Продавець&a=Сума&c=Картка → запис у «Вхідних». */
 export default function Capture() {
   const [params] = useSearchParams();
   const { capture } = useStore();

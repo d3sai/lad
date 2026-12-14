@@ -1,4 +1,3 @@
-// Генерує іконки PWA (повний квадрат: iOS і maskable самі заокруглюють кути).
 import { chromium } from '@playwright/test';
 const b = await chromium.launch(); const p = await b.newPage();
 for (const size of [180, 192, 512]) {

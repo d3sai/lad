@@ -1,6 +1,3 @@
-// Знімає екрани застосунку 393×852 і порівнює їх з еталонами Figma з папки design/
-// (сторінка «8. ЛР6 · Hi-fi прототип»).
-// Запуск: npm run dev (в іншому терміналі), потім node scripts/compare.mjs [url]
 import { chromium } from '@playwright/test';
 import { PNG } from 'pngjs';
 import pixelmatch from 'pixelmatch';
@@ -10,7 +7,6 @@ const base = process.argv[2] ?? 'http://localhost:5173/';
 const out = 'report/compare';
 mkdirSync(out, { recursive: true });
 
-// Status bar (0–46 px) і home indicator (818+ px) намальовані тільки в Figma — їх не порівнюємо.
 const TOP = 46, BOTTOM = 818;
 
 const screens = [
@@ -34,7 +30,6 @@ const screens = [
 const browser = await chromium.launch();
 const rows = [];
 for (const [name, hash, act] of screens) {
-  // Окремий контекст (чисте сховище) і дата макета — 31 жовтня 2026 р.
   const context = await browser.newContext({ viewport: { width: 393, height: 852 }, reducedMotion: 'reduce', deviceScaleFactor: 1 });
   const page = await context.newPage();
   await page.clock.setFixedTime(new Date('2026-10-31T15:00:00'));
@@ -50,7 +45,6 @@ for (const [name, hash, act] of screens) {
   const { width, height } = ref;
   const diff = new PNG({ width, height });
   const n = pixelmatch(ref.data, shot.data, diff.data, width, height, { threshold: 0.1 });
-  // перерахунок лише в зоні контенту
   let inArea = 0;
   for (let y = TOP; y < BOTTOM; y++) for (let x = 0; x < width; x++) {
     const i = (y * width + x) * 4;

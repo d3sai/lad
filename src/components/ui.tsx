@@ -4,7 +4,6 @@ import { Link, useNavigate } from 'react-router';
 const urls = import.meta.glob('../assets/icons/*.svg', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const iconUrl = (name: string) => urls[`../assets/icons/${name}.svg`];
 
-/** SVG з Figma як маска: колір береться з currentColor, тож іконка міняє колір разом зі станом. */
 export function Icon({ name, size = 24, className = '' }: { name: string; size?: number; className?: string }) {
   const style = { '--src': `url("${iconUrl(name)}")`, width: size, height: size } as CSSProperties;
   return <span className={`icon ${className}`} style={style} aria-hidden="true" />;
@@ -18,7 +17,6 @@ export function IconBox({ name, size = 36, icon = 20, className = '' }: { name: 
   );
 }
 
-/** Великий заголовок вкладки + кнопка «Налаштування». */
 export function LargeHeader({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <header className="large-header">
@@ -31,12 +29,10 @@ export function LargeHeader({ title, children }: { title: string; children?: Rea
   );
 }
 
-/** Навігаційна панель екрана другого рівня: «‹ Назад», заголовок, дія праворуч. */
 export function NavBar({ back, fallback = '/inbox', title, right }: {
   back?: string; fallback?: string; title?: string; right?: ReactNode;
 }) {
   const navigate = useNavigate();
-  // Відкрито за прямим посиланням — історії в застосунку немає, тому йдемо на батьківський екран.
   const goBack = () => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate(fallback, { replace: true }));
   return (
     <header className="nav-bar">
@@ -75,17 +71,12 @@ export function Segmented<T extends string>({ options, value, onChange, label }:
   );
 }
 
-/** Візуальна частина перемикача; вся область рядка — це <button role="switch"> у батьківському компоненті. */
 export const Toggle = ({ checked }: { checked: boolean }) => (
   <span className={`toggle ${checked ? 'on' : ''}`} aria-hidden="true" />
 );
 
 export const Chevron = () => <span className="chevron" aria-hidden="true">›</span>;
 
-/**
- * Ряд чипів, що гортається: `more` — праворуч є ще чипи (показуємо затінення),
- * а вибраний чип після зміни `selected` прокручується у видиму зону.
- */
 export function useScrollHint(selected: unknown) {
   const ref = useRef<HTMLDivElement>(null);
   const [more, setMore] = useState(false);

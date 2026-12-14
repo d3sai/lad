@@ -17,7 +17,6 @@ export default function Stats() {
   const earliest = expenses.reduce((m, e) => (e.day < m ? e.day : m), now);
   const hasPrev = range(period, offset + 1, now).to >= earliest;
 
-  // Кільцева діаграма: conic-gradient з часток категорій, за годинниковою стрілкою від 12-ї години.
   let acc = 0;
   const gradient = s.parts.map(p => `${p.color} ${(acc / s.total) * 100}% ${((acc += p.amount) / s.total) * 100}%`).join(', ');
 

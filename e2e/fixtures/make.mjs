@@ -1,4 +1,3 @@
-// Генерує тестовий чек: фото (PNG) і PDF з текстовим шаром.
 import { chromium } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 const dir = fileURLToPath(new URL('.', import.meta.url));

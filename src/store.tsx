@@ -6,7 +6,6 @@ import { guess } from './rules';
 export const ONBOARDED = 'lad:onboarded';
 const KEY = 'lad:data:v1';
 
-/** Дані зберігаються на пристрої (localStorage). Підтверджені записи зникають із «Вхідних» після перезапуску. */
 function load(): Data {
   try {
     const saved = localStorage.getItem(KEY);
@@ -14,7 +13,7 @@ function load(): Data {
       const data = JSON.parse(saved) as Data;
       return { ...data, inbox: data.inbox.filter(r => !r.confirmed) };
     }
-  } catch { /* пошкоджені дані — почати з демо */ }
+  } catch {}
   return demo(today());
 }
 
@@ -24,7 +23,7 @@ export type NewExpense = Omit<Expense, 'id' | 'day' | 'time'> & Partial<Pick<Exp
 
 function useStoreState() {
   const [data, setData] = useState<Data>(load);
-  const ref = useRef(data); // актуальний стан для послідовних змін в одній дії
+  const ref = useRef(data);
   const [lastAddedId, setLastAddedId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ text: string; info?: boolean } | null>(null);
   const toastTimer = useRef<number>(undefined);
@@ -33,7 +32,6 @@ function useStoreState() {
 
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(data)); }, [data]);
 
-  /** Плашка внизу екрана: успіх (зелена, з ✓) або інформація (синя). */
   const showToast = (text: string, ms = 2500, info = false) => {
     setToast({ text, info });
     window.clearTimeout(toastTimer.current);
@@ -50,7 +48,6 @@ function useStoreState() {
     return id;
   };
 
-  /** Оплата з автоматизації «Команд» (або тестова): одразу у витрати і у «Вхідні» на перевірку. */
   const capture = ({ merchant, amount, card }: { merchant: string; amount: number; card?: string }) => {
     const id = uid('x');
     const g = guess(merchant);

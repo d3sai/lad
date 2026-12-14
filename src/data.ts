@@ -1,4 +1,3 @@
-// Демо-дані з макетів Figma (стор. «8. ЛР6 · Hi-fi прототип») + згенерована історія для статистики.
 import { addDays, nextCharge } from './dates';
 export type IconName =
   | 'shopping-cart' | 'fuel' | 'coffee' | 'pill' | 'car-taxi-front' | 'utensils' | 'tv' | 'music'
@@ -18,18 +17,16 @@ export interface Expense {
   merchant: string;
   category: Category;
   amount: number;
-  day: string; // ISO-дата
+  day: string;
   time: string;
   icon: IconName;
   card?: string;
   items?: Item[];
 }
 
-/** Запис у «Вхідних»: оплата вже записана у витрати й чекає на перевірку. */
 export interface InboxRecord {
   id: string;
   expenseId: string;
-  /** Категорію визначено неточно (екран «Перевірка запису»). */
   uncertain?: boolean;
   confirmed: boolean;
 }
@@ -78,7 +75,6 @@ const SHOPPING: ShoppingItem[] = [
   { id: 'p7', name: 'Зубна паста', price: 95, done: false },
 ];
 
-// Звичні покупки для історії: заклад, категорія, іконка, мінімум, максимум, «вага» (частота).
 const POOL: [string, Category, IconName, number, number, number][] = [
   ['Супермаркет «Колос»', 'Продукти', 'shopping-cart', 150, 900, 5],
   ['АТБ', 'Продукти', 'shopping-cart', 80, 450, 4],
@@ -90,12 +86,10 @@ const POOL: [string, Category, IconName, number, number, number][] = [
   ['Епіцентр', 'Побут', 'receipt-text', 200, 1500, 1],
 ];
 
-/** Детермінований генератор випадкових чисел, щоб демо-історія була однаковою на всіх пристроях. */
 function random(seed: number) {
   return () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
-/** Демо-дані відносно дати `now`: три останні дні — як у макетах, раніше — згенерована історія за 4 місяці. */
 export function demo(now: string): Data {
   const d = (n: number) => addDays(now, -n);
   const expenses: Expense[] = [

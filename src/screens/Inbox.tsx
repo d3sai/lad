@@ -8,7 +8,6 @@ import { useStore } from '../store';
 const plural = (n: number) =>
   n % 10 === 1 && n % 100 !== 11 ? 'новий запис' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'нові записи' : 'нових записів';
 
-/** Порядковий номер блока для поступової появи (ЛР5: крок 80 мс). */
 const step = (i: number) => ({ '--i': i }) as CSSProperties;
 
 export default function Inbox() {

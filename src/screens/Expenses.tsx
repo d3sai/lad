@@ -16,12 +16,10 @@ export default function Expenses() {
   const { expenses, lastAddedId, clearLastAdded, expenseById } = useStore();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
-  // Щойно додана витрата може бути з минулого місяця (дата чека) — відкриваємо її місяць, щоб її було видно.
   const [month, setMonth] = useState(() => (lastAddedId && expenseById(lastAddedId)?.day.slice(0, 7)) || today().slice(0, 7));
   const months = [...new Set([today().slice(0, 7), ...expenses.map(e => e.day.slice(0, 7))])].sort().reverse();
   const chips = useScrollHint(category);
 
-  // Підсвітка нового рядка (ЛР5) показується один раз.
   useEffect(() => {
     if (!lastAddedId) return;
     const t = window.setTimeout(clearLastAdded, 1200);

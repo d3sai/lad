@@ -8,7 +8,6 @@ const COLORS = ['var(--color-primary)', 'var(--color-text)', 'var(--color-text-s
 export const plural = (n: number, one: string, few: string, many: string) =>
   n % 10 === 1 && n % 100 !== 11 ? one : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? few : many;
 
-/** Межі періоду, зсунутого на `offset` назад від дати `now`. */
 export function range(period: Period, offset: number, now: string) {
   const d = toDate(now);
   if (period === 'week') {
@@ -31,7 +30,6 @@ export function compute(expenses: Expense[], period: Period, offset: number, now
   const list = expenses.filter(e => e.day >= r.from && e.day <= r.to);
   const total = list.reduce((s, e) => s + e.amount, 0);
 
-  // Частки: три найбільші категорії + «Інше».
   const byCat = Object.entries(list.reduce<Record<string, number>>((a, e) => ({ ...a, [e.category]: (a[e.category] ?? 0) + e.amount }), {}))
     .sort((a, b) => b[1] - a[1]);
   const main = byCat.slice(0, byCat.length > 4 ? 3 : 4);
@@ -39,7 +37,6 @@ export function compute(expenses: Expense[], period: Period, offset: number, now
   const rows = rest > 0 ? [...main, ['Інше', rest] as [string, number]] : main;
   const parts = rows.map(([name, amount], i) => ({ name, amount, share: total ? Math.round((amount / total) * 100) : 0, color: COLORS[i] }));
 
-  // Стовпчики: дні тижня / дні місяця / місяці року.
   const bars = Array<number>(r.slots).fill(0);
   for (const e of list) {
     const i = period === 'year' ? toDate(e.day).getMonth() : period === 'month' ? toDate(e.day).getDate() - 1 : Math.round((toDate(e.day).getTime() - toDate(r.from).getTime()) / 86_400_000);

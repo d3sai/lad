@@ -1,6 +1,5 @@
 import { expect, test } from '@playwright/test';
 
-// Сценарії користувача з ЛР3–ЛР6.
 test('перший запуск: вітання → налаштування → вхідні', async ({ page }) => {
   await page.goto('./');
   await expect(page).toHaveURL(/#\/welcome$/);
@@ -58,7 +57,6 @@ test('чек із PDF: позиції, сума, збереження', async ({
   await page.goto('#/scan');
   await page.getByTestId('receipt-file').setInputFiles('e2e/fixtures/receipt.pdf');
   await expect(page.locator('#result-title')).toHaveText(/Розпізнано 4 позиції\s*223,20/);
-  // «Разом» рахується за позиціями: зміна ціни й видалення позиції одразу змінюють суму.
   await page.getByLabel('Ціна позиції 2, ₴').fill('30,50');
   await expect(page.getByRole('textbox', { name: 'Разом, ₴' })).toHaveValue('228,20');
   await page.getByRole('button', { name: 'Видалити позицію 4' }).click();
@@ -83,7 +81,7 @@ test('чек із фото з телефона: нахил, тінь, тло с�
   await page.goto('#/scan');
   await page.getByTestId('receipt-file').setInputFiles('e2e/fixtures/receipt-photo.jpg');
   await expect(page.locator('#result-title')).toHaveText(/Розпізнано 4 позиції\s*223,20/, { timeout: 150_000 });
-  await expect(page.locator('#total-hint')).toHaveCount(0); // сума позицій збігається із сумою чека
+  await expect(page.locator('#total-hint')).toHaveCount(0);
   await page.getByRole('button', { name: 'Зберегти як витрату' }).click();
   await expect(page.getByRole('link', { name: /^АТБ.*223,20/ })).toBeVisible();
 });

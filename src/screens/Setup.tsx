@@ -16,10 +16,9 @@ export default function Setup() {
     localStorage.setItem(ONBOARDED, '1');
     navigate('/inbox');
   };
-  // Посилання для дії «Відкрити URL»: …/#/capture?m=Продавець&a=Сума&c=Картка
   const link = `${location.origin}${location.pathname}#/capture?m=Продавець&a=Сума&c=Картка`;
   const openShortcuts = async () => {
-    try { await navigator.clipboard.writeText(link); showToast('Посилання скопійовано', 4000); } catch { /* буфер недоступний */ }
+    try { await navigator.clipboard.writeText(link); showToast('Посилання скопійовано', 4000); } catch {}
     if (/iPhone|iPad|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document) window.location.href = 'shortcuts://';
     finish();
   };

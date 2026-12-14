@@ -8,7 +8,6 @@ import { readReceipt } from '../receipt';
 import { guess } from '../rules';
 import { useStore } from '../store';
 
-// auto — «Разом» рахується як сума позицій; вимикається, коли людина вводить суму вручну.
 interface Draft { merchant: string; items: { name: string; price: string }[]; total: string; auto: boolean; date: string; time?: string }
 
 const money = (n: number) => n.toFixed(2).replace('.', ',');
@@ -39,7 +38,6 @@ export default function Scan() {
     try {
       const r = await readReceipt(source, (stage, value) => setStatus({ stage, value }));
       const sum = r.items.reduce((s, i) => s + i.price, 0);
-      // Дата з чека — лише правдоподібна (не в майбутньому й не давніша за рік), інакше OCR міг її перекрутити.
       const dated = r.date && r.date <= today() && r.date >= addDays(today(), -366);
       setDraft({
         merchant: r.merchant,
@@ -70,7 +68,7 @@ export default function Scan() {
   const shutter = async () => {
     if (stream && video.current) {
       const v = video.current;
-      const canvas = document.createElement('canvas'); // кадр без обробки — її робить розпізнавання
+      const canvas = document.createElement('canvas');
       canvas.width = v.videoWidth;
       canvas.height = v.videoHeight;
       canvas.getContext('2d')!.drawImage(v, 0, 0);
@@ -84,7 +82,7 @@ export default function Scan() {
       setPreview('');
       setStream(await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 } }, audio: false }));
     } catch {
-      camera.current?.click(); // камера недоступна (немає дозволу або пристрою) — системна зйомка фото
+      camera.current?.click();
     }
   };
 

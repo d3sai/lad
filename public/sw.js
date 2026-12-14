@@ -1,4 +1,3 @@
-// Офлайн-режим: сторінка — спершу з мережі, решта (збірка, шрифти, модель OCR з CDN) — з кешу.
 const CACHE = 'lad-v1';
 const CDN = ['cdn.jsdelivr.net', 'tessdata.projectnaptha.com'];
 
@@ -19,7 +18,6 @@ self.addEventListener('fetch', event => {
   event.respondWith(caches.match(request, { ignoreVary: true }).then(hit => hit || fetch(request).then(res => put(request, res))));
 });
 
-// Сторінка після першого запуску передає список уже завантажених файлів — кешуємо їх, щоб офлайн працював одразу.
 self.addEventListener('message', event => {
   const urls = (event.data?.urls ?? []).filter(u => { const h = new URL(u).hostname; return h === self.location.hostname || CDN.includes(h); });
   event.waitUntil(caches.open(CACHE).then(c => Promise.all(urls.map(u => c.match(u, { ignoreVary: true }).then(hit => hit || c.add(u)).catch(() => {})))));

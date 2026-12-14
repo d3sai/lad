@@ -1,4 +1,3 @@
-// node scripts/measure.mjs '#/welcome' '.app-logo' '.welcome-cta' ...
 import { chromium } from '@playwright/test';
 const [hash, ...sels] = process.argv.slice(2);
 const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 393, height: 852 }, reducedMotion: 'reduce' });

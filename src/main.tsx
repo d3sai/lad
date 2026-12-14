@@ -19,7 +19,6 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 );
 
-// Service worker лише у зібраній версії: офлайн-робота встановленого застосунку.
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', async () => {
     await navigator.serviceWorker.register('./sw.js');

@@ -1,24 +1,22 @@
-/* Дизайн-токени «Лад», перенесені з Figma (стор. «3. Стилі», «4. Сітка», «6. Компоненти»). */
 :root {
-  /* Кольори (Paint styles) */
-  --color-bg: #f2f2f7;            /* Background */
-  --color-surface: #ffffff;       /* Surface */
-  --color-primary: #0062cc;       /* Primary */
+  --color-bg: #f2f2f7;
+  --color-surface: #ffffff;
+  --color-primary: #0062cc;
   --color-primary-pressed: #004fa3;
-  --color-primary-soft: #e6f1fc;  /* Primary soft */
+  --color-primary-soft: #e6f1fc;
   --color-primary-soft-pressed: #cfe3f8;
-  --color-text: #000000;          /* Text primary */
-  --color-text-secondary: #636366;/* Text secondary */
-  --color-success: #1f7a35;       /* Success */
-  --color-warning: #c93400;       /* Warning */
-  --color-warning-soft: #fff4e5;  /* Warning soft */
-  --color-danger: #d70015;        /* Danger */
-  --color-divider: #c6c6c8;       /* Divider */
-  --color-border: #8a8a8e;        /* Border */
-  --color-field: #e3e3e8;         /* поля пошуку й сегменти (стиль ЛР4) */
+  --color-text: #000000;
+  --color-text-secondary: #636366;
+  --color-success: #1f7a35;
+  --color-warning: #c93400;
+  --color-warning-soft: #fff4e5;
+  --color-danger: #d70015;
+  --color-divider: #c6c6c8;
+  --color-border: #8a8a8e;
+  --color-field: #e3e3e8;
 
-  /* Типографіка (Text styles, Inter) */
-  --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-family:
+    'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-amount: 700 40px/48px var(--font-family);
   --font-h1: 700 28px/34px var(--font-family);
   --font-h2: 600 20px/26px var(--font-family);
@@ -28,27 +26,25 @@
   --font-caption: 400 13px/18px var(--font-family);
   --font-caption-strong: 600 13px/18px var(--font-family);
 
-  /* Сітка: iPhone — 4 колонки, поле 20 px; iPad — 8 колонок, поле 24 px */
   --margin: 20px;
   --gutter: 16px;
   --content-max: 834px;
 
-  /* Радіуси й розміри */
   --radius-s: 8px;
   --radius-m: 12px;
   --radius-l: 16px;
-  --tap: 44px;                    /* мінімальна ціль натискання */
+  --tap: 44px;
   --tabbar-h: 50px;
 
-  /* Безпечні зони iPhone (у PWA на весь екран) */
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 
-  /* Рух (ЛР5–ЛР6) */
   --ease-out: cubic-bezier(0, 0, 0.58, 1);
   --dissolve: 200ms;
 }
 
 @media (min-width: 600px) {
-  :root { --margin: 24px; }
+  :root {
+    --margin: 24px;
+  }
 }

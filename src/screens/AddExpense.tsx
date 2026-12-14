@@ -8,7 +8,6 @@ import { applyKey, displayAmount, parseAmount } from '../money';
 import { useStore } from '../store';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', '⌫'];
-/** Текст із поля суми → формат клавіатури екрана: цифри, кома, до 2 знаків після коми. */
 const typed = (raw: string) => {
   const v = raw.replace(/\./g, ',').replace(/[^\d,]/g, '');
   const [int, ...rest] = v.split(',');
@@ -23,7 +22,6 @@ export default function AddExpense() {
   const { expenses, cards, addExpense, updateExpense } = useStore();
   const editing = expenses.find(e => e.id === params.get('edit'));
 
-  // Редагування відкривається детально — щоб було видно заклад, дату й картку.
   const [mode, setMode] = useState<'quick' | 'detail'>(editing ? 'detail' : 'quick');
   const [value, setValue] = useState(editing ? String(editing.amount).replace('.', ',') : '');
   const [category, setCategory] = useState<Category>(editing?.category ?? 'Продукти');
@@ -46,7 +44,6 @@ export default function AddExpense() {
     }
   };
 
-  // Введення суми з фізичної клавіатури (комп’ютер, iPad з клавіатурою).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (mode !== 'quick' || (e.target as HTMLElement).closest('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -58,7 +55,7 @@ export default function AddExpense() {
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  const chips = useScrollHint(category); // затінення праворуч, якщо далі є ще категорії
+  const chips = useScrollHint(category);
 
   return (
     <div className="page add">
