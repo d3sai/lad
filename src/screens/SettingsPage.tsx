@@ -53,7 +53,7 @@ function Cards() {
         <select aria-label="Платіжна система" value={type} onChange={e => setType(e.target.value)}>
           <option>Visa</option><option>Mastercard</option><option>Картка</option>
         </select>
-        <input aria-label="Останні 4 цифри" placeholder="Останні 4 цифри" inputMode="numeric" maxLength={4} value={digits}
+        <input aria-label="Останні 4 цифри" placeholder="4 цифри" inputMode="numeric" maxLength={4} value={digits}
           onChange={e => setDigits(e.target.value.replace(/\D/g, ''))} />
         <button type="submit" className="btn btn-primary" disabled={digits.length !== 4}>Додати</button>
       </form>
