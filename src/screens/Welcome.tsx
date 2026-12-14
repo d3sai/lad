@@ -1,6 +1,5 @@
 import { Link } from 'react-router';
 import { IconBox } from '../components/ui';
-import { CLOUD_ENABLED } from '../firebase-config';
 
 const features = [
   { icon: 'smartphone', title: 'Автозапис Apple Pay', text: 'Кожна оплата телефоном потрапляє у «Вхідні».' },
@@ -26,7 +25,6 @@ export default function Welcome() {
         ))}
       </ul>
       <Link to="/setup" className="btn btn-primary btn-block btn-xl welcome-cta">Почати</Link>
-      {CLOUD_ENABLED && <Link to="/settings/account?next=/inbox" className="link-more welcome-login">Уже маєте акаунт? Увійти</Link>}
     </div>
   );
 }
