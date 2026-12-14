@@ -15,8 +15,6 @@ import Settings from './screens/Settings';
 import SettingsPage from './screens/SettingsPage';
 import SubscriptionEdit from './screens/SubscriptionEdit';
 import Capture from './screens/Capture';
-import { dayMonth, daysBetween, nextCharge, today } from './dates';
-import { formatUAH } from './money';
 
 const titles: Record<string, string> = {
   welcome: 'Вітання', setup: 'Налаштування автозапису', inbox: 'Вхідні', expenses: 'Витрати', add: 'Нова витрата',
@@ -25,7 +23,7 @@ const titles: Record<string, string> = {
 
 export default function App() {
   const { pathname } = useLocation();
-  const { toast, showToast, reminder, reminderDays, subscriptions } = useStore();
+  const { toast } = useStore();
   const section = pathname.split('/')[1];
   const withTabs = !['welcome', 'setup'].includes(section);
 
@@ -33,20 +31,6 @@ export default function App() {
     document.title = `${titles[section] ?? 'Лад'} · Лад`;
     window.scrollTo(0, 0);
   }, [pathname, section]);
-
-  // Нагадування про найближче списання підписки — раз на день під час відкриття застосунку.
-  useEffect(() => {
-    const key = 'lad:reminded';
-    if (!reminder || localStorage.getItem(key) === today()) return;
-    const soon = subscriptions
-      .map(s => ({ ...s, date: nextCharge(s.day) }))
-      .filter(s => daysBetween(today(), s.date) <= reminderDays)
-      .sort((a, b) => a.date.localeCompare(b.date))[0];
-    if (!soon) return;
-    localStorage.setItem(key, today());
-    showToast(`${dayMonth(soon.date)} списання: ${soon.name}, ${formatUAH(soon.amount)}`, 5000, true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   return (
     <div className={`app ${withTabs ? 'with-tabs' : ''}`}>
